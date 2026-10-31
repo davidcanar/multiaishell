@@ -40,6 +40,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // Show the app version in the status bar center.
+        VersionText.Text = "v" + (System.Reflection.Assembly.GetExecutingAssembly()
+            .GetName().Version?.ToString(3) ?? "?");
+
         // Handle Enter key in dimension text boxes
         RowsBox.KeyDown += DimensionBox_KeyDown;
         ColsBox.KeyDown += DimensionBox_KeyDown;
@@ -57,8 +61,7 @@ public partial class MainWindow : Window
         // Try to restore last saved layout, otherwise use default
         if (!TryLoadLayoutOnStartup())
         {
-            // No sessions are running yet, so the rebuild completes synchronously.
-            _ = RebuildGridAsync(2, 3);
+            TryApplyGridDimensions(2, 3);
         }
 
         // Handle window closing
@@ -245,43 +248,47 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Rebuilds the grid with the specified dimensions, populating each cell with a SessionControl.
-    /// Running sessions are stopped before the old grid is torn down.
+    /// Re-organizes the grid to rows×cols without closing the open sessions:
+    /// every SessionControl keeps its console and is re-flowed into the new
+    /// cells, and any leftover cells are filled with new (stopped) windows.
+    /// Refuses when the new grid has fewer windows than open sessions.
+    /// Returns true when the new dimensions were applied.
     /// </summary>
-    private async Task RebuildGridAsync(int rows, int cols)
+    private bool TryApplyGridDimensions(int rows, int cols)
     {
-        int generation = ++_rebuildGeneration;
-
-        await StopAllSessionsAsync();
-
-        // A newer rebuild/load started while we were stopping sessions; let it win.
-        if (generation != _rebuildGeneration)
-            return;
-
-        ClearGrid();
+        int open = _sessionControls.Count;
+        if (open > rows * cols)
+        {
+            MessageBox.Show(
+                $"Can't apply a {rows}×{cols} grid: it only has {rows * cols} windows, " +
+                $"but {open} sessions are open. Close some sessions first or choose a larger grid.",
+                "Grid Too Small",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
 
         _currentRows = rows;
         _currentCols = cols;
+        RowsBox.Text = rows.ToString();
+        ColsBox.Text = cols.ToString();
 
-        // Create a SessionControl for each cell
+        // Fill the cells the open sessions leave over with new windows.
         int total = rows * cols;
-        for (int i = 0; i < total; i++)
+        for (int i = open; i < total; i++)
         {
-            int row = i / cols;
-            int col = i % cols;
-
             var session = new SessionInfo
             {
-                Name = $"Session {row + 1}-{col + 1}",
+                Name = $"Session {i / cols + 1}-{i % cols + 1}",
                 WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
             };
 
-            AddSessionControl(session, row, col);
+            AddSessionControl(session, i / cols, i % cols);
         }
 
         RefreshViewLayout();
         UpdateSessionCount();
         UpdateStatusBar($"Grid: {rows}×{cols} ({total} sessions)");
+        return true;
     }
 
     /// <summary>
@@ -581,7 +588,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// Handles the Apply Grid button click.
     /// </summary>
-    private async void ApplyGridButton_Click(object sender, RoutedEventArgs e)
+    private void ApplyGridButton_Click(object sender, RoutedEventArgs e)
     {
         if (!int.TryParse(RowsBox.Text, out int rows) || rows < 1 || rows > 10)
         {
@@ -599,13 +606,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        await RebuildGridAsync(rows, cols);
+        TryApplyGridDimensions(rows, cols);
     }
 
         /// <summary>
         /// Handles preset selection from the dropdown; resets to the placeholder.
         /// </summary>
-        private async void PresetsCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void PresetsCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (PresetsCombo.SelectedIndex <= 0)
                 return; // placeholder (or reset) — nothing to apply
@@ -617,9 +624,7 @@ public partial class MainWindow : Window
                     int.TryParse(parts[0], out int rows) &&
                     int.TryParse(parts[1], out int cols))
                 {
-                    RowsBox.Text = rows.ToString();
-                    ColsBox.Text = cols.ToString();
-                    await RebuildGridAsync(rows, cols);
+                    TryApplyGridDimensions(rows, cols);
                 }
             }
 
@@ -702,25 +707,40 @@ public partial class MainWindow : Window
             if (session.IsRunning)
                 await ctrl.StopSessionAsync();
 
-            session.PropertyChanged -= OnSessionStatusChanged;
-            ctrl.CloseRequested -= OnSessionCloseRequested;
-            _sessionControls.Remove(ctrl);
-            SessionsGrid.Children.Remove(ctrl);
-
-            // Re-flow so the remaining windows share the full width: columns
-            // collapse to the session count (rows follow), so e.g. closing one
-            // of three windows leaves two filling the whole row.
-            _currentCols = Math.Max(1, Math.Min(_currentCols, _sessionControls.Count));
-            _currentRows = Math.Max(1,
-                (int)Math.Ceiling(_sessionControls.Count / (double)Math.Max(1, _currentCols)));
-
-            if (_tabsMode && _selectedTabIndex >= _sessionControls.Count)
-                _selectedTabIndex = Math.Max(0, _sessionControls.Count - 1);
-
-            RefreshViewLayout();
-            UpdateSessionCount();
+            RemoveSessionControl(ctrl);
+            ReflowGridAfterRemoval();
             UpdateStatusBar($"Session closed. Grid: {_currentRows}×{_currentCols} ({_sessionControls.Count} sessions)");
         }
+
+    /// <summary>
+    /// Unhooks a session's handlers and removes its control from the grid.
+    /// Call ReflowGridAfterRemoval afterwards to close the gap.
+    /// </summary>
+    private void RemoveSessionControl(SessionControl ctrl)
+    {
+        ctrl.Session.PropertyChanged -= OnSessionStatusChanged;
+        ctrl.CloseRequested -= OnSessionCloseRequested;
+        _sessionControls.Remove(ctrl);
+        SessionsGrid.Children.Remove(ctrl);
+    }
+
+    /// <summary>
+    /// Re-flows the grid after session removal: columns collapse to the session
+    /// count (rows follow), so e.g. closing one of three windows leaves two
+    /// filling the whole row.
+    /// </summary>
+    private void ReflowGridAfterRemoval()
+    {
+        _currentCols = Math.Max(1, Math.Min(_currentCols, _sessionControls.Count));
+        _currentRows = Math.Max(1,
+            (int)Math.Ceiling(_sessionControls.Count / (double)Math.Max(1, _currentCols)));
+
+        if (_tabsMode && _selectedTabIndex >= _sessionControls.Count)
+            _selectedTabIndex = Math.Max(0, _sessionControls.Count - 1);
+
+        RefreshViewLayout();
+        UpdateSessionCount();
+    }
 
     /// <summary>
     /// Handles Enter key in dimension text boxes to apply grid.
@@ -781,6 +801,37 @@ public partial class MainWindow : Window
 
         await StopAllSessionsAsync();
         UpdateStatusBar("All sessions stopped.");
+    }
+
+    /// <summary>
+    /// Handles the Remove All Closed button click: removes every session that
+    /// is not running (Stopped or Error). Running sessions are kept.
+    /// </summary>
+    private void RemoveClosedButton_Click(object sender, RoutedEventArgs e)
+    {
+        var closed = _sessionControls.Where(c => !c.Session.IsRunning).ToList();
+        if (closed.Count == 0)
+        {
+            MessageBox.Show("No closed sessions to remove.", "Remove All Closed",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var result = MessageBox.Show(
+            $"Remove {closed.Count} closed session(s)?\nRunning sessions are not affected.",
+            "Remove All Closed",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (result != MessageBoxResult.Yes)
+            return;
+
+        foreach (var ctrl in closed)
+            RemoveSessionControl(ctrl);
+
+        ReflowGridAfterRemoval();
+        UpdateStatusBar($"Removed {closed.Count} session(s). " +
+                        $"Grid: {_currentRows}×{_currentCols} ({_sessionControls.Count} sessions)");
     }
 
     /// <summary>

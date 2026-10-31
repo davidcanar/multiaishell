@@ -303,6 +303,12 @@
                         Foreground="#ff8888"
                         ToolTip="Stop all running sessions"
                         Click="ClearAllButton_Click" />
+
+                <Button x:Name="RemoveClosedButton"
+                        Content="🗑 Remove All Closed"
+                        Style="{StaticResource ToolbarButton}"
+                        ToolTip="Remove every session that is not running; running sessions are kept"
+                        Click="RemoveClosedButton_Click" />
             </WrapPanel>
 
                 <!-- Window chrome buttons -->
@@ -359,6 +365,13 @@
                            Text="Ready"
                            Foreground="#888"
                            FontSize="11" />
+
+                <TextBlock x:Name="VersionText"
+                           Grid.Column="1"
+                           HorizontalAlignment="Center"
+                           Foreground="#666"
+                           FontSize="11"
+                           ToolTip="MultiAI Shell version" />
 
                 <TextBlock x:Name="SessionCountText"
                            Grid.Column="2"
