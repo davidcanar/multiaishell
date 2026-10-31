@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>MultiAI.ico</ApplicationIcon>
-    <Version>0.0.4</Version>
+    <Version>0.0.5</Version>
     <Product>MultiAI Shell</Product>
   </PropertyGroup>
 
