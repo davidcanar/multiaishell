@@ -20,7 +20,7 @@ Flip the Tiles/Tabs toggle and the same sessions become tabs: one shell fills th
 
 ## Features
 
-- **Session grid** — any layout from 1×1 up to 10×10 via the grid fields, or pick a preset (1×1 … 4×4) from the **Presets** dropdown.
+- **Session grid** — any layout from 1×1 up to 10×10 via the grid fields in the **Presets** dropdown, or pick a preset (1×1 … 4×4) from the same dropdown.
 - **+ New Window** — add one session per click: windows flow left-to-right, up to 4 per row, so the 5th window sits alone on the second row and the 9th on the third. Windows always share the full window width — closing a session makes the remaining ones expand to fill the row, and vertical scrolling kicks in when the grid outgrows the window. In Tabs mode it appends a new tab.
 - **Tiles / Tabs toggle** — a sliding pill switch in the toolbar flips between the tile grid and a tabbed view. In Tabs mode a session list sits on the right showing each session's name and status dot; the selected shell fills the main area like a 1×1 tile, already sized to fit when you switch. Running sessions keep running in both views.
 - **Embedded consoles** — each session's console is hosted directly inside the app, with click-to-type focus across every console, per-console clipboard paste (Ctrl+V or right-click), image paste support (a clipboard screenshot is staged as a PNG file and handed to agents that accept image pastes, like opencode), and detach-to-window support. Sessions are launched through the classic Windows console host explicitly, so embedding works no matter what your "default terminal application" setting is — including Windows 11 24H2+, where the setting no longer honors the classic host.
@@ -31,6 +31,7 @@ Flip the Tiles/Tabs toggle and the same sessions become tabs: one shell fills th
 - **Layout persistence** — the grid size, session names, directories, and agent assignments are auto-saved on exit and restored on startup. Saved paths and the agent list persist globally between layouts.
 - **Graceful fallback** — if a console ever can't be embedded (for example after a Windows update changes console hosting), the session keeps running and is tracked as *Running (external)*: Stop still works, and the tooltip explains what happened.
 - **Helper buttons per session** — open the working directory in Explorer, open it in a standalone terminal, or pop the embedded console out to (or back from) its own window.
+- **Self-update** — on startup MultiAI checks GitHub for a newer release; when one exists an *Update Available* link appears in the header. One click shows the release notes and updates the app in place: it downloads the release, closes, swaps the executable and restarts.
 
 ## Requirements
 
@@ -52,7 +53,7 @@ dotnet publish -c Release -r win-x64 --self-contained
 
 ## Usage
 
-1. Start from a preset in the **Presets** dropdown, type a grid size and press **Apply**, or grow the grid with **+ New Window**.
+1. Start from a preset in the **Presets** dropdown, enter a custom grid size in the same dropdown and press **Apply**, or grow the grid with **+ New Window**.
 2. In each cell (or via Launch All), pick a working directory and the agent to run.
 3. Press **▶** in a cell to start that session, fill the toolbar agent box and hit **Launch All** to start them all, or **Stop All** to stop everything.
 4. Flip **Tiles/Tabs** to work in a single full-size shell with a session list on the right.
