@@ -171,6 +171,32 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+
+        <!-- Link-style toolbar button (used for the Update Available notice) -->
+        <Style TargetType="Button" x:Key="ToolbarLink">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#e5c07b" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock x:Name="LinkText"
+                                   Text="{TemplateBinding Content}"
+                                   Foreground="{TemplateBinding Foreground}" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="LinkText" Property="TextDecorations" Value="Underline" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Border x:Name="WindowBorder" BorderBrush="#444" BorderThickness="1">
@@ -203,6 +229,14 @@
                                VerticalAlignment="Center" />
                 </StackPanel>
 
+                <!-- Update Available notice (hidden until a newer GitHub release is found) -->
+                <Button x:Name="UpdateAvailableLink"
+                        Content="⟳ Update Available"
+                        Style="{StaticResource ToolbarLink}"
+                        Visibility="Collapsed"
+                        ToolTip="A newer version of MultiAI is available — click to see what's new"
+                        Click="UpdateAvailableLink_Click" />
+
                 <!-- Add a new window/tab to the grid -->
                 <Button x:Name="NewWindowButton"
                         Content="＋ New Window"
@@ -214,23 +248,8 @@
 
                 <Separator Style="{StaticResource ToolbarSeparator}" />
 
-                <!-- Grid Dimensions -->
-                <Label Content="Grid:" Style="{StaticResource ToolbarLabel}" />
-                <TextBox x:Name="RowsBox" Text="2" Style="{StaticResource ToolbarTextBox}" ToolTip="Number of rows" />
-                <TextBlock Text="×" Foreground="#888" FontSize="14" VerticalAlignment="Center" Margin="2,0" />
-                <TextBox x:Name="ColsBox" Text="3" Style="{StaticResource ToolbarTextBox}" ToolTip="Number of columns" />
-
-                <Button x:Name="ApplyGridButton"
-                        Content="Apply"
-                        Style="{StaticResource ToolbarButton}"
-                        Background="#2d5d8d"
-                        Foreground="#fff"
-                        ToolTip="Rebuild the grid with the specified dimensions"
-                        Click="ApplyGridButton_Click" />
-
-                <Separator Style="{StaticResource ToolbarSeparator}" />
-
-                <!-- Grid presets -->
+                <!-- Grid presets: the first dropdown option is the manual
+                     "Grid: R × C" entry, the rest are quick presets -->
                 <ComboBox x:Name="PresetsCombo"
                           Width="90"
                           Height="22"
@@ -238,10 +257,36 @@
                           Foreground="#e0e0e0"
                           Background="#3d3d3d"
                           BorderBrush="#555"
-                          ToolTip="Pick a grid preset"
-                          SelectedIndex="0"
+                          ToolTip="Pick a grid preset, or enter a custom size"
                           SelectionChanged="PresetsCombo_SelectionChanged">
-                    <ComboBoxItem Content="Presets" IsEnabled="False" />
+
+                    <!-- Manual grid size entry (first option in the dropdown).
+                         Clicks on the row are kept from selecting/closing the
+                         dropdown, only the boxes and Apply receive them. -->
+                    <ComboBoxItem x:Name="CustomGridItem"
+                                  ToolTip="Enter a custom grid size, then Apply">
+                        <Border Background="Transparent"
+                                PreviewMouseLeftButtonDown="CustomGridRow_PreviewMouseLeftButtonDown">
+                            <StackPanel Orientation="Horizontal" Margin="4,4">
+                                <Label Content="Grid:" Style="{StaticResource ToolbarLabel}"
+                                       Margin="0,0,2,0" />
+                                <TextBox x:Name="RowsBox" Text="2"
+                                         Style="{StaticResource ToolbarTextBox}"
+                                         Width="32" ToolTip="Number of rows (1-10)" />
+                                <TextBlock Text="×" Foreground="#888" FontSize="14"
+                                           VerticalAlignment="Center" Margin="2,0" />
+                                <TextBox x:Name="ColsBox" Text="3"
+                                         Style="{StaticResource ToolbarTextBox}"
+                                         Width="32" ToolTip="Number of columns (1-10)" />
+                                <Button x:Name="ApplyCustomGridButton"
+                                        Content="Apply"
+                                        Style="{StaticResource ToolbarButton}"
+                                        Margin="6,0,0,0"
+                                        Click="ApplyGridButton_Click" />
+                            </StackPanel>
+                        </Border>
+                    </ComboBoxItem>
+
                     <ComboBoxItem Content="1×1" Tag="1,1" />
                     <ComboBoxItem Content="1×2" Tag="1,2" />
                     <ComboBoxItem Content="2×2" Tag="2,2" />
@@ -249,6 +294,11 @@
                     <ComboBoxItem Content="3×2" Tag="3,2" />
                     <ComboBoxItem Content="3×3" Tag="3,3" />
                     <ComboBoxItem Content="4×4" Tag="4,4" />
+
+                    <!-- Display-only item shown in the closed box; selecting a
+                         preset or applying a custom size rewrites its content
+                         to the active R×C -->
+                    <ComboBoxItem x:Name="GridDisplayItem" Content="Presets" IsEnabled="False" />
                 </ComboBox>
 
                 <Separator Style="{StaticResource ToolbarSeparator}" />

@@ -44,9 +44,16 @@ public partial class MainWindow : Window
         VersionText.Text = "v" + (System.Reflection.Assembly.GetExecutingAssembly()
             .GetName().Version?.ToString(3) ?? "?");
 
+        // Check GitHub for a newer release once the window is up.
+        Loaded += MainWindow_Loaded;
+
         // Handle Enter key in dimension text boxes
         RowsBox.KeyDown += DimensionBox_KeyDown;
         ColsBox.KeyDown += DimensionBox_KeyDown;
+
+        // The closed presets box shows the display item; the first option in
+        // the dropdown is the manual grid size entry.
+        PresetsCombo.SelectedItem = GridDisplayItem;
 
         // Wire up the toolbar agent combo to the shared agent list
         InitToolbarAgentCombo();
@@ -89,6 +96,30 @@ public partial class MainWindow : Window
             handled = true;
         }
         return IntPtr.Zero;
+    }
+
+    // ——— Update available ———
+
+    private UpdateInfo? _pendingUpdate;
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        // Clear leftovers from a previous update before checking for a new one.
+        UpdateManager.CleanupStaleTemp();
+
+        _pendingUpdate = await UpdateManager.CheckForUpdateAsync();
+        if (_pendingUpdate == null)
+            return;
+
+        UpdateAvailableLink.Visibility = Visibility.Visible;
+        UpdateAvailableLink.ToolTip =
+            $"Version {_pendingUpdate.Version.ToString(3)} is available — click to see what's new";
+    }
+
+    private void UpdateAvailableLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate != null)
+            UpdateDialog.Show(this, _pendingUpdate);
     }
 
     // ——— Header agent combo ———
@@ -271,6 +302,7 @@ public partial class MainWindow : Window
         _currentCols = cols;
         RowsBox.Text = rows.ToString();
         ColsBox.Text = cols.ToString();
+        GridDisplayItem.Content = $"{rows}×{cols}";
 
         // Fill the cells the open sessions leave over with new windows.
         int total = rows * cols;
@@ -561,6 +593,7 @@ public partial class MainWindow : Window
         _currentCols = cols;
         RowsBox.Text = rows.ToString();
         ColsBox.Text = cols.ToString();
+        GridDisplayItem.Content = $"{rows}×{cols}";
 
         // A hand-edited or stale layout may hold more sessions than the grid has
         // cells for; extra ones would be placed in non-existent rows. Ignore them.
@@ -586,7 +619,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Handles the Apply Grid button click.
+    /// Handles the Apply button in the presets dropdown: validates the manual
+    /// grid size, applies it, closes the dropdown and shows the active size
+    /// in the closed box.
     /// </summary>
     private void ApplyGridButton_Click(object sender, RoutedEventArgs e)
     {
@@ -606,29 +641,70 @@ public partial class MainWindow : Window
             return;
         }
 
-        TryApplyGridDimensions(rows, cols);
+        if (TryApplyGridDimensions(rows, cols))
+        {
+            PresetsCombo.IsDropDownOpen = false;
+        }
     }
 
+        private bool _updatingPresetSelection;
+
         /// <summary>
-        /// Handles preset selection from the dropdown; resets to the placeholder.
+        /// Handles preset selection from the dropdown; resets to the display
+        /// item. The first option is the manual entry row — selecting it is
+        /// never meaningful, so it just restores the display selection.
         /// </summary>
         private void PresetsCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (PresetsCombo.SelectedIndex <= 0)
-                return; // placeholder (or reset) — nothing to apply
+            if (_updatingPresetSelection)
+                return;
+            if (PresetsCombo.SelectedItem == GridDisplayItem)
+                return; // initial state or the reset after a pick
 
-            if (PresetsCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag)
+            _updatingPresetSelection = true;
+            try
             {
-                var parts = tag.Split(',');
-                if (parts.Length == 2 &&
-                    int.TryParse(parts[0], out int rows) &&
-                    int.TryParse(parts[1], out int cols))
+                if (PresetsCombo.SelectedItem == CustomGridItem)
                 {
-                    TryApplyGridDimensions(rows, cols);
+                    PresetsCombo.SelectedItem = GridDisplayItem;
+                    return;
                 }
-            }
 
-            PresetsCombo.SelectedIndex = 0; // back to placeholder for the next pick
+                if (PresetsCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag)
+                {
+                    var parts = tag.Split(',');
+                    if (parts.Length == 2 &&
+                        int.TryParse(parts[0], out int rows) &&
+                        int.TryParse(parts[1], out int cols))
+                    {
+                        TryApplyGridDimensions(rows, cols);
+                    }
+                }
+
+                PresetsCombo.SelectedItem = GridDisplayItem; // back to display for the next pick
+            }
+            finally
+            {
+                _updatingPresetSelection = false;
+            }
+        }
+
+        /// <summary>
+        /// Clicks on the manual-entry row must not select its ComboBoxItem —
+        /// that would close the dropdown before the user can type. Clicks on
+        /// the text boxes and Apply are passed through so they work normally.
+        /// </summary>
+        private void CustomGridRow_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            DependencyObject? source = e.OriginalSource as DependencyObject;
+            while (source != null && !ReferenceEquals(source, sender))
+            {
+                if (source is System.Windows.Controls.TextBox ||
+                    source is System.Windows.Controls.Primitives.ButtonBase)
+                    return;
+                source = System.Windows.Media.VisualTreeHelper.GetParent(source);
+            }
+            e.Handled = true;
         }
 
         /// <summary>
