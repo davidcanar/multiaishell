@@ -311,6 +311,15 @@ public class ConsoleHost : HwndHost
                 string text = Clipboard.GetText();
                 if (string.IsNullOrEmpty(text)) return;
 
+                // Copied text can itself contain ESC (ANSI escapes in logs,
+                // terminal dumps, ...). Injected raw, a copied ESC[201~ would
+                // end the bracketed paste early and everything after it would
+                // arrive as individually typed keys, newlines included. Strip
+                // ESC from the payload so the only escapes in the injected
+                // stream are the markers BracketedPaste adds below.
+                text = text.Replace("\x1b", "");
+                if (text.Length == 0) return;
+
                 // Send the text as a bracketed paste (ESC[200~ ... ESC[201~), the
                 // same way a real terminal does. Agent TUIs (opencode/Claude,
                 // Bubbletea-based) enable bracketed paste and collapse the whole
@@ -356,6 +365,13 @@ public class ConsoleHost : HwndHost
         });
     }
 
+    /// <summary>
+    /// Wraps text in the bracketed-paste markers a terminal sends around a real
+    /// paste (ESC[200~ ... ESC[201~). The payload must contain no ESC —
+    /// PasteFromClipboard strips it from clipboard text, and the image path
+    /// pastes a generated path — so these markers are the only escapes in the
+    /// injected stream.
+    /// </summary>
     private static string BracketedPaste(string text) => "\x1b[200~" + text + "\x1b[201~";
 
     // ——— Clipboard image staging ———
@@ -490,9 +506,9 @@ public class ConsoleHost : HwndHost
     /// Injects text into the console. The primary path writes key records straight
     /// into the console's input buffer (WriteConsoleInput); the fallback posts
     /// WM_CHAR messages to the console window.
-    /// <paramref name="allowEscape"/> lets ESC characters through (used for image
-    /// pastes, which carry their own bracketed-paste markers); without it control
-    /// characters are stripped as for any plain text paste.
+    /// <paramref name="allowEscape"/> lets ESC characters through (used for
+    /// bracketed pastes, which carry their own ESC[200~/ESC[201~ markers);
+    /// without it control characters are stripped as for any plain text paste.
     /// </summary>
     public void PasteText(string text, bool allowEscape = false)
     {
@@ -609,8 +625,10 @@ public class ConsoleHost : HwndHost
     /// on the current layout; characters that would need Ctrl/Alt (AltGr) are sent
     /// as bare character records so no control-key state is ever implied.
     /// Control characters are stripped, except newline and tab — and ESC when
-    /// <paramref name="allowEscape"/> is set, for pastes that carry their own
-    /// bracketed-paste markers (image pastes).
+    /// <paramref name="allowEscape"/> is set, for the bracketed-paste markers.
+    /// Payload text must not contain ESC (PasteFromClipboard strips it from
+    /// clipboard text; the image path pastes a generated path), so the markers
+    /// are the only escapes in the stream.
     /// </summary>
     private static INPUT_RECORD[] BuildKeyRecords(string text, bool allowEscape = false)
     {
