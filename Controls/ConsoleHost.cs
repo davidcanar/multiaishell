@@ -170,6 +170,7 @@ public class ConsoleHost : HwndHost
     private const int VK_CONTROL = 0x11;
     private const int VK_MENU = 0x12;
     private const int VK_V = 0x56;
+    private const int VK_ESCAPE = 0x1B;
     private const uint SHIFT_PRESSED = 0x0010;
     private const uint GA_ROOT = 2;
 
@@ -224,6 +225,26 @@ public class ConsoleHost : HwndHost
                         target.Dispatcher.BeginInvoke(new Action(() => target.PasteFromClipboard()));
                         return (IntPtr)1; // Block the keystroke
                     }
+                }
+
+                // Esc during active dictation work cancels it — the recording, a
+                // running model download, or an in-flight transcription.
+                // Keystrokes into the cross-process console bypass WPF entirely
+                // (shared input queue), so the main window's PreviewKeyDown never
+                // sees this key — the hook is the only place Esc can be
+                // intercepted there. Guarded like Ctrl+V: only when one of our
+                // consoles verifiably holds keyboard focus. With a WPF control
+                // focused, FindFocusedHost() is null and the key passes through
+                // to PreviewKeyDown; with another application in the foreground
+                // it reaches that app untouched.
+                if (vkCode == VK_ESCAPE &&
+                    DictationManager.State is DictationState.Recording
+                        or DictationState.Preparing or DictationState.Transcribing &&
+                    FindFocusedHost() != null &&
+                    _instances.Count > 0)
+                {
+                    _instances[0].Dispatcher.BeginInvoke(new Action(DictationManager.Cancel));
+                    return (IntPtr)1; // Block the keystroke
                 }
             }
         }
@@ -292,6 +313,42 @@ public class ConsoleHost : HwndHost
             }
         }
         return null;
+    }
+
+    // ——— Dictation target ———
+
+    /// <summary>The last console that held keyboard focus (see GetDictationTarget).</summary>
+    private static ConsoleHost? _lastFocusedHost;
+
+    /// <summary>
+    /// The embedded console toolbar actions that follow the click-to-type model
+    /// (dictation) should target: the console holding keyboard focus now, or the
+    /// last one that did. The fallback matters because clicking a toolbar button
+    /// moves WPF focus onto that button — "last focused" survives the click.
+    /// </summary>
+    public static ConsoleHost? GetDictationTarget()
+    {
+        var focused = FindFocusedHost();
+        if (focused != null) return focused;
+
+        // The fallback must still be a live, embedded console: a detached or
+        // closed session must not silently swallow dictation output.
+        if (_lastFocusedHost is { IsEmbedded: true } last &&
+            NativeMethods.IsWindow(last._consoleHandle))
+            return last;
+        return null;
+    }
+
+    /// <summary>
+    /// Injects dictated text exactly like a clipboard text paste: ESC stripped,
+    /// wrapped in bracketed-paste markers, written via the usual PasteText path.
+    /// Call on the host's UI thread; the injection itself runs on the paste worker.
+    /// </summary>
+    public void PasteDictatedText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        text = text.Replace("\x1b", "");
+        Task.Run(() => PasteText(BracketedPaste(text), allowEscape: true));
     }
 
     // ——— Paste via WriteConsoleInput ———
@@ -802,12 +859,18 @@ public class ConsoleHost : HwndHost
         menu.IsOpen = true;
     }
 
-    // ——— Focus (unchanged) ———
+    // ——— Focus ———
 
-    private void FocusConsole()
+    /// <summary>
+    /// Gives the keyboard focus to this embedded console. Public so toolbar
+    /// flows (dictation) can hand focus back to the console they targeted.
+    /// </summary>
+    public void FocusConsole()
     {
         if (_consoleHandle == IntPtr.Zero || !_isEmbedded) return;
         if (!NativeMethods.IsWindow(_consoleHandle)) return;
+
+        _lastFocusedHost = this;
 
         try
         {
@@ -883,6 +946,7 @@ public class ConsoleHost : HwndHost
         if (_consoleHandle == IntPtr.Zero || !_isEmbedded) return;
         _isEmbedded = false;
 
+        if (_lastFocusedHost == this) _lastFocusedHost = null;
         _instances.Remove(this);
         StopFontWatchdogIfIdle();
         UninstallKeyboardHookIfIdle();

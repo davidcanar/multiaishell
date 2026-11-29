@@ -31,6 +31,18 @@ public partial class MainWindow : Window
     private string _toolbarAgent = "opencode";
     private ComboBoxItem? _addToolbarAgentItem;
 
+    // Dictation state: the console the recording will insert into, captured at
+    // recording start (clicking the 🎤 button itself moves WPF focus, so the
+    // "focused console" must be resolved before that), plus its SessionControl
+    // for the amber target tint.
+    private ConsoleHost? _dictationTarget;
+    private SessionControl? _dictationTargetControl;
+
+    private static readonly System.Windows.Media.Brush DictateIdleBrush =
+        new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x3d, 0x3d, 0x3d));
+    private static readonly System.Windows.Media.Brush DictateBusyBrush =
+        new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x6d, 0x2d, 0x2d));
+
     private static readonly System.Windows.Media.Brush TabSelectedBrush =
         new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2d, 0x5d, 0x8d));
     private static readonly System.Windows.Media.Brush TabIdleBrush =
@@ -64,6 +76,13 @@ public partial class MainWindow : Window
 
         // Tiles/Tabs switch
         ViewModeSelector.ViewModeChanged += OnViewModeChanged;
+
+        // Dictation (see DictationManager): state drives the 🎤 button, results
+        // land in the console captured at recording start.
+        DictationManager.StateChanged += DictationManager_StateChanged;
+        DictationManager.DictationReady += DictationManager_DictationReady;
+        DictationManager.DictationFailed += DictationManager_DictationFailed;
+        DictationManager.DictationCancelled += DictationManager_DictationCancelled;
 
         // Try to restore last saved layout, otherwise use default
         if (!TryLoadLayoutOnStartup())
@@ -943,6 +962,182 @@ public partial class MainWindow : Window
         }
     }
 
+    // ——— Dictation ———
+
+    /// <summary>
+    /// 🎤 click: start dictation into the focused console, or stop recording and
+    /// insert the transcription. The first click ever opens the model chooser.
+    /// </summary>
+    private async void DictateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (DictationManager.State == DictationState.Recording)
+        {
+            DictationManager.StopAndTranscribe();
+            return;
+        }
+        if (DictationManager.State == DictationState.Preparing)
+        {
+            // A model download is in flight — 🎤 acts as its cancel button.
+            // The suspended EnsureReadyAsync await (below, in the click that
+            // started it) throws and runs the cleanup in its catch block.
+            DictationManager.Cancel();
+            return;
+        }
+        if (DictationManager.State != DictationState.Idle)
+            return; // transcribing — nothing to toggle
+
+        try
+        {
+            if (!DictationManager.HasChosenModel &&
+                DictationModelDialog.Show(this, switchMode: false) == null)
+            {
+                return; // chooser cancelled
+            }
+
+            var target = ConsoleHost.GetDictationTarget();
+            if (target == null)
+            {
+                UpdateStatusBar("Dictation: click a console first, then press 🎤.");
+                return;
+            }
+            _dictationTarget = target;
+            _dictationTargetControl = _sessionControls.FirstOrDefault(c => c.ConsoleHostControl == target);
+            _dictationTargetControl?.SetDictationTarget(true);
+
+            await DictationManager.EnsureReadyAsync(DictationManager.SelectedModel!);
+            DictationManager.StartRecording();
+        }
+        catch (OperationCanceledException)
+        {
+            ClearDictationTarget();
+            UpdateStatusBar("Dictation model download cancelled.");
+        }
+        catch (Exception ex)
+        {
+            ClearDictationTarget();
+            DictationManager.Cancel(); // make sure we end up back in Idle
+            UpdateStatusBar($"Dictation: {ex.Message}");
+        }
+    }
+
+    /// <summary>Right-click 🎤: switch the local speech model for future dictations.</summary>
+    private void DictateButton_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (DictationManager.State != DictationState.Idle) return;
+        var chosen = DictationModelDialog.Show(this, switchMode: true);
+        if (chosen != null)
+            UpdateStatusBar($"Dictation model: {chosen.DisplayName} — used on the next 🎤 click.");
+    }
+
+    /// <summary>
+    /// Cancels a running transcription (result discarded) or model download —
+    /// the status-bar link next to the "Dictation: …" message.
+    /// </summary>
+    private void DictationCancelButton_Click(object sender, RoutedEventArgs e)
+        => DictationManager.Cancel();
+
+    /// <summary>
+    /// Esc cancels whatever dictation work is in flight: the recording, a model
+    /// download, or a transcription. Keystrokes typed into an embedded console
+    /// never reach this handler — the ConsoleHost keyboard hook covers that case.
+    /// </summary>
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape &&
+            (DictationManager.State == DictationState.Recording ||
+             DictationManager.State == DictationState.Preparing ||
+             DictationManager.State == DictationState.Transcribing))
+        {
+            DictationManager.Cancel();
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Reflects the dictation state machine on the 🎤 button and status bar.</summary>
+    private void DictationManager_StateChanged()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var detail = DictationManager.StatusDetail;
+            switch (DictationManager.State)
+            {
+                case DictationState.Recording:
+                    DictateButton.Content = "⏹";
+                    DictateButton.Foreground = System.Windows.Media.Brushes.White;
+                    DictateButton.Background = DictateBusyBrush;
+                    DictationCancelButton.Visibility = Visibility.Collapsed;
+                    var name = _dictationTargetControl?.Session.Name;
+                    UpdateStatusBar($"Recording{(string.IsNullOrEmpty(name) ? "" : $" into \"{name}\"")}" +
+                                    " — click ⏹ to insert, Esc to cancel");
+                    break;
+
+                case DictationState.Preparing:
+                case DictationState.Transcribing:
+                    DictateButton.Content = "🎤";
+                    DictateButton.Foreground = System.Windows.Media.Brushes.White;
+                    DictateButton.Background = DictateBusyBrush;
+                    DictationCancelButton.Content = DictationManager.State == DictationState.Transcribing
+                        ? "Cancel transcription"
+                        : "Cancel download";
+                    DictationCancelButton.Visibility = Visibility.Visible;
+                    UpdateStatusBar($"Dictation: {detail ?? "working…"}");
+                    break;
+
+                default:
+                    DictateButton.Content = "🎤";
+                    DictateButton.Foreground = System.Windows.Media.Brushes.White;
+                    DictateButton.Background = DictateIdleBrush;
+                    DictationCancelButton.Visibility = Visibility.Collapsed;
+                    break;
+            }
+        });
+    }
+
+    /// <summary>Transcription finished: insert into the console captured at recording start.</summary>
+    private void DictationManager_DictationReady(string text)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var target = _dictationTarget;
+            ClearDictationTarget();
+            if (target == null)
+            {
+                UpdateStatusBar("Dictation finished, but its console is gone.");
+                return;
+            }
+            target.PasteDictatedText(text);
+            target.FocusConsole();
+            UpdateStatusBar("Dictation inserted.");
+        });
+    }
+
+    private void DictationManager_DictationFailed(string message)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            ClearDictationTarget();
+            UpdateStatusBar($"Dictation: {message}");
+        });
+    }
+
+    /// <summary>An active recording was cancelled (Esc, ⏹ during download, hook, window close).</summary>
+    private void DictationManager_DictationCancelled()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            ClearDictationTarget();
+            UpdateStatusBar("Dictation cancelled.");
+        });
+    }
+
+    /// <summary>Drops the amber tint and forgets the recording target.</summary>
+    private void ClearDictationTarget()
+    {
+        _dictationTargetControl?.SetDictationTarget(false);
+        _dictationTargetControl = null;
+        _dictationTarget = null;
+    }
+
     /// <summary>
     /// Updates the status bar text.
     /// </summary>
@@ -1078,6 +1273,15 @@ public partial class MainWindow : Window
         if (_closeConfirmed)
             return;
 
+        // Release the microphone / stop a download when closing. A running
+        // *transcription* is left alone: if the user then cancels the exit,
+        // its result still inserts into the captured console.
+        if (DictationManager.State is DictationState.Preparing or DictationState.Recording)
+        {
+            DictationManager.Cancel();
+            ClearDictationTarget();
+        }
+
         if (_closePending)
         {
             // An earlier close is still stopping sessions and will re-close when done.
@@ -1126,6 +1330,21 @@ public partial class MainWindow : Window
         {
             _closePending = false;
         }
+    }
+
+    /// <summary>
+    /// Final teardown once the window is really closed: unsubscribe the
+    /// dictation events and release the recognizer.
+    /// </summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+
+        DictationManager.StateChanged -= DictationManager_StateChanged;
+        DictationManager.DictationReady -= DictationManager_DictationReady;
+        DictationManager.DictationFailed -= DictationManager_DictationFailed;
+        DictationManager.DictationCancelled -= DictationManager_DictationCancelled;
+        DictationManager.Shutdown();
     }
 
     /// <summary>

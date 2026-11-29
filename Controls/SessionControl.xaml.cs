@@ -186,13 +186,7 @@ public partial class SessionControl : System.Windows.Controls.UserControl, INoti
         StopButton.IsEnabled = isRunning;
         PathBox.IsEnabled = !isRunning;
 
-        StatusIndicator.Background = _session.Status switch
-        {
-            SessionStatus.Running => new SolidColorBrush(Color.FromRgb(80, 200, 80)),
-            SessionStatus.Starting => new SolidColorBrush(Color.FromRgb(200, 200, 80)),
-            SessionStatus.Error => new SolidColorBrush(Color.FromRgb(200, 80, 80)),
-            _ => new SolidColorBrush(Color.FromRgb(100, 100, 100))
-        };
+        StatusIndicator.Background = _isDictationTarget ? DictationTargetBrush : ComputeStatusBrush();
 
         StatusIndicator.ToolTip = string.IsNullOrEmpty(_session.ErrorMessage)
             ? _session.StatusText
@@ -201,6 +195,30 @@ public partial class SessionControl : System.Windows.Controls.UserControl, INoti
         // Enable Detach button when running and the console handle is valid
         DetachButton.IsEnabled = isRunning && ConsoleHostControl.ConsoleHandle != IntPtr.Zero;
     }
+
+    private static readonly Brush DictationTargetBrush =
+        new SolidColorBrush(Color.FromRgb(0xE5, 0xC0, 0x7B));
+
+    private bool _isDictationTarget;
+
+    /// <summary>
+    /// Marks (or unmarks) this session as the dictation target by tinting the
+    /// status dot amber, so it stays obvious which console dictated text will
+    /// land in. <see cref="UpdateUI"/> keeps the tint while the mark is set.
+    /// </summary>
+    public void SetDictationTarget(bool isTarget)
+    {
+        _isDictationTarget = isTarget;
+        StatusIndicator.Background = isTarget ? DictationTargetBrush : ComputeStatusBrush();
+    }
+
+    private Brush ComputeStatusBrush() => _session.Status switch
+    {
+        SessionStatus.Running => new SolidColorBrush(Color.FromRgb(80, 200, 80)),
+        SessionStatus.Starting => new SolidColorBrush(Color.FromRgb(200, 200, 80)),
+        SessionStatus.Error => new SolidColorBrush(Color.FromRgb(200, 80, 80)),
+        _ => new SolidColorBrush(Color.FromRgb(100, 100, 100))
+    };
 
     /// <summary>
     /// Handles dropdown selections: a saved folder sets the session's directory

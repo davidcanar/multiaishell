@@ -8,12 +8,20 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>MultiAI.ico</ApplicationIcon>
-    <Version>0.0.6</Version>
+    <Version>0.0.7</Version>
     <Product>MultiAI Shell</Product>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="MultiAI.ico" />
+  </ItemGroup>
+
+  <!-- Dictation: sherpa-onnx runs the Parakeet model locally; NAudio captures
+       the microphone; SharpZipLib unpacks the model's tar.bz2 download. -->
+  <ItemGroup>
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
+    <PackageReference Include="NAudio" Version="3.3.0" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
   </ItemGroup>
 
   <!-- Remove conflicting WinForms implicit usings - we'll use fully qualified names -->

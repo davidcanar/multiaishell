@@ -15,7 +15,8 @@
         WindowStyle="None"
         SnapsToDevicePixels="True"
          UseLayoutRounding="True"
-         StateChanged="MainWindow_StateChanged">
+         StateChanged="MainWindow_StateChanged"
+         PreviewKeyDown="Window_PreviewKeyDown">
     <WindowChrome.WindowChrome>
         <!-- CaptionHeight=0: the default caption height covers the whole toolbar and
              swallows clicks on the window buttons (they were only clickable below it).
@@ -359,6 +360,16 @@
                         Style="{StaticResource ToolbarButton}"
                         ToolTip="Remove every session that is not running; running sessions are kept"
                         Click="RemoveClosedButton_Click" />
+
+                <!-- Dictate: captures microphone audio and inserts the transcribed
+                     text into the focused console (click console, click 🎤, talk).
+                     Right-click switches the local speech model. -->
+                <Button x:Name="DictateButton"
+                        Content="🎤"
+                        Style="{StaticResource ToolbarButton}"
+                        ToolTip="Dictate into the focused console: click to start, click again to insert; Esc cancels. First use downloads a speech model (Esc or this button cancels the download). Right-click to switch models."
+                        Click="DictateButton_Click"
+                        MouseRightButtonUp="DictateButton_RightClick" />
             </WrapPanel>
 
                 <!-- Window chrome buttons -->
@@ -406,6 +417,7 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -416,15 +428,27 @@
                            Foreground="#888"
                            FontSize="11" />
 
+                <!-- Cancel link for long-running dictation work (transcription
+                     or model download); shown/labelled by the state handler. -->
+                <Button x:Name="DictationCancelButton"
+                        Grid.Column="1"
+                        Content="Cancel transcription"
+                        Style="{StaticResource ToolbarLink}"
+                        Margin="8,0,0,0"
+                        FontSize="11"
+                        Visibility="Collapsed"
+                        ToolTip="Discard the running transcription (Esc also cancels)"
+                        Click="DictationCancelButton_Click" />
+
                 <TextBlock x:Name="VersionText"
-                           Grid.Column="1"
+                           Grid.Column="2"
                            HorizontalAlignment="Center"
                            Foreground="#666"
                            FontSize="11"
                            ToolTip="MultiAI Shell version" />
 
                 <TextBlock x:Name="SessionCountText"
-                           Grid.Column="2"
+                           Grid.Column="3"
                            Text="0 sessions"
                            Foreground="#888"
                            FontSize="11" />

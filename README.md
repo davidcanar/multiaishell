@@ -31,6 +31,7 @@ Flip the Tiles/Tabs toggle and the same sessions become tabs: one shell fills th
 - **Layout persistence** — the grid size, session names, directories, and agent assignments are auto-saved on exit and restored on startup. Saved paths and the agent list persist globally between layouts.
 - **Graceful fallback** — if a console ever can't be embedded (for example after a Windows update changes console hosting), the session keeps running and is tracked as *Running (external)*: Stop still works, and the tooltip explains what happened.
 - **Helper buttons per session** — open the working directory in Explorer, open it in a standalone terminal, or pop the embedded console out to (or back from) its own window.
+- **Dictation** — a 🎤 button in the toolbar dictates straight into the focused console: click a console, click 🎤, talk, click again and the transcribed text is inserted (as a bracketed paste, so agent TUIs treat it as one chunk). Speech recognition runs fully offline through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with NVIDIA's Parakeet TDT 0.6B model (int8): pick **v3** (English + 24 European languages, auto-detected) or **v2** (English-only, best English accuracy) on first use — right-click 🎤 to switch later. The ~460 MB model downloads once to `%LOCALAPPDATA%\MultiAI\asr` and recordings longer than ~15 s are split at silences before transcription. A **Cancel** link appears in the status bar during transcription or download; Esc cancels a recording, a running download, or an in-flight transcription.
 - **Self-update** — on startup MultiAI checks GitHub for a newer release; when one exists an *Update Available* link appears in the header. One click shows the release notes and updates the app in place: it downloads the release, closes, swaps the executable and restarts.
 
 ## Requirements
@@ -58,7 +59,8 @@ dotnet publish -c Release -r win-x64 --self-contained
 3. Press **▶** in a cell to start that session, fill the toolbar agent box and hit **Launch All** to start them all, or **Stop All** to stop everything.
 4. Flip **Tiles/Tabs** to work in a single full-size shell with a session list on the right.
 5. Click any console to type in it; Ctrl+V pastes into the focused console; the red **✕** closes a session (with confirmation).
-6. Names, paths, and the layout are saved automatically when you close the app.
+6. 🎤 dictates into the focused console: click to start, talk, click again to insert the text. First use downloads the speech model you pick (right-click 🎤 to switch); Esc cancels.
+7. Names, paths, and the layout are saved automatically when you close the app.
 
 ## Security notes
 
