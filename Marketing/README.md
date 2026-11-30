@@ -24,6 +24,8 @@ A 60-second, 1080p product spot for MultiAI Shell, generated entirely from sourc
 
 ## Rebuild
 
+Requires Python (`pip install edge-tts numpy Pillow`), `ffmpeg`, and Node.js — run `npm i playwright` in this folder, or point `PW_PATH` at an existing Playwright module (see note at the bottom).
+
 From this folder:
 
 ```powershell
