@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require('C:/Users/david/AppData/Roaming/npm/node_modules/@playwright/mcp/node_modules/playwright');
+const { chromium } = require(process.env.PW_PATH || 'playwright');
 
 const FPS = 30;
 const DUR = 59.8;

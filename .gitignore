@@ -30,3 +30,9 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+
+# Marketing kit rebuild outputs
+Marketing/video/frames/
+Marketing/video/preview/
+Marketing/audio/voice.wav
+Marketing/audio/mix_raw.wav

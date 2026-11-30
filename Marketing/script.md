@@ -17,7 +17,7 @@
 >
 > MultiAI Shell. Supervise your AI workforce, beautifully.
 
-**Word count:** 130 · **Delivery:** ~140 words per minute
+**Word count:** 127 · **Delivery:** ~136 words per minute
 
 ---
 

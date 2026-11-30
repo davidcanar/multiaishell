@@ -6,7 +6,7 @@ MultiAI Shell launches CLI coding agents (`opencode`, `claude`, `pi`, or any cus
 
 ![MultiAI Shell — One Window. Every Agent.](Marketing/poster.png)
 
-### One Window. Every Agent. — the 60-second spot
+## One Window. Every Agent. — the 60-second spot
 
 https://github.com/user-attachments/assets/53ede118-f27a-4f90-a058-95b702258d77
 

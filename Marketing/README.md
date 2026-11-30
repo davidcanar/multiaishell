@@ -20,7 +20,7 @@ A 60-second, 1080p product spot for MultiAI Shell, generated entirely from sourc
 | `video/render.js` | Captures every frame through headless Chromium |
 | `video/preview.js` | Renders selected stills for review |
 | `video/rerender.js` | Re-renders only the frames around scene cuts after a transition tweak |
-| `audio/` | Narration, voice track, music, mix (48 kHz WAV) |
+| `audio/` | Narration MP3 + word timings; music bed and final mix (48 kHz WAV, generated) |
 
 ## Rebuild
 
@@ -62,6 +62,6 @@ ffmpeg -y -framerate 30 -i video/frames/f%05d.jpg -i audio/mix.wav `
   MultiAI-Shell-60s.webm
 ```
 
-`render.js` uses the Playwright Chromium already installed by the OpenCode Playwright MCP. For a clean checkout, install Playwright once and adjust the `require(...)` path at the top of `render.js` / `preview.js`.
+The capture scripts (`render.js`, `preview.js`, `rerender.js`) resolve Playwright through the `PW_PATH` environment variable and fall back to `require('playwright')`. On a clean checkout either install Playwright (`npm i playwright`) or point `PW_PATH` at an existing `playwright` module — e.g. the one bundled with the OpenCode Playwright MCP. `video/assets/make_grain.py` regenerates `grain.png` in place.
 
 The motion stage has no CSS animations or timers: each frame is a pure function of `t`, so captures are frame-exact and reproducible.

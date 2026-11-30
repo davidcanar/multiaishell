@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require(process.env.PW_PATH || 'C:/Users/david/AppData/Roaming/npm/node_modules/@playwright/mcp/node_modules/playwright');
+const { chromium } = require(process.env.PW_PATH || 'playwright');
 
 (async () => {
   const times = process.argv.slice(2).map(Number);
