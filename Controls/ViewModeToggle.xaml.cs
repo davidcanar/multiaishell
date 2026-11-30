@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using MultiAI.Helpers;
 
 namespace MultiAI.Controls;
 
@@ -19,8 +20,8 @@ public partial class ViewModeToggle : UserControl
 
     public bool IsTabs => _isTabs;
 
-    private static readonly Brush SelectedTextBrush = new SolidColorBrush(Color.FromRgb(0x1e, 0x1e, 0x1e));
-    private static readonly Brush UnselectedTextBrush = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99));
+    private static Brush SelectedTextBrush => ThemeService.Brush("AccentContrast");
+    private static Brush UnselectedTextBrush => ThemeService.Brush("MutedForeground");
 
     // The inner grid is 144 wide (152 control - 2*1 border - 2*3 padding), so the
     // 72-wide thumb must slide 72 to cover the right half.
@@ -54,6 +55,15 @@ public partial class ViewModeToggle : UserControl
         _isTabs = tabs;
         ApplyVisuals(tabs, animate: false);
     }
+
+    /// <summary>Switches the mode from code (command palette) and raises ViewModeChanged.</summary>
+    public void SetTabs(bool tabs) => SetMode(tabs, animate: true);
+
+    /// <summary>
+    /// Re-applies the label colors after a theme switch. The thumb background
+    /// is a DynamicResource, but the two label brushes are assigned in code.
+    /// </summary>
+    public void RefreshTheme() => ApplyVisuals(_isTabs, animate: false);
 
     private void SetMode(bool tabs, bool animate)
     {

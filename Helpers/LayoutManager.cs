@@ -15,12 +15,12 @@ public static class LayoutManager
 
     static LayoutManager()
     {
-        ConfigFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MultiAI");
+        // Central config directory: %LOCALAPPDATA%\MultiAI, or a config folder
+        // next to the executable in portable mode (see AppSettings).
+        ConfigFolder = AppSettings.ConfigDirectory;
         ConfigFilePath = Path.Combine(ConfigFolder, "layout.json");
 
-        Directory.CreateDirectory(ConfigFolder);
+        try { Directory.CreateDirectory(ConfigFolder); } catch { /* best effort */ }
     }
 
     /// <summary>
@@ -29,6 +29,11 @@ public static class LayoutManager
     public static void SaveLayout(int rows, int cols, IReadOnlyList<SessionInfo> sessions,
         bool tabsMode = false, int selectedTabIndex = 0)
     {
+        // Imported config must survive until the app restarts (see
+        // AppSettings.SuppressConfigWrites).
+        if (AppSettings.SuppressConfigWrites)
+            return;
+
         try
         {
             var data = new LayoutData
@@ -39,25 +44,65 @@ public static class LayoutManager
                 SelectedTabIndex = selectedTabIndex,
                 Sessions = sessions.Select(s => new SessionConfig
                 {
-                    Name = s.Name,
-                    WorkingDirectory = s.WorkingDirectory,
-                    AgentName = s.AgentName
+                    Name = s.Name ?? "",
+                    WorkingDirectory = s.WorkingDirectory ?? "",
+                    AgentName = s.AgentName ?? "opencode",
+                    Notes = s.Notes ?? "",
+                    Tag = s.Tag ?? "",
+                    Color = s.Color ?? "",
+                    IsPinned = s.IsPinned,
+                    IsNameCustomized = s.IsNameCustomized
                 }).ToList()
             };
 
-            var options = new JsonSerializerOptions
-            {
-                WriteIndented = true,
-                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-            };
-
-            string json = JsonSerializer.Serialize(data, options);
-            File.WriteAllText(ConfigFilePath, json);
+            WriteLayout(data);
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Failed to save layout: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Persists only the view mode / selected tab on an existing layout file,
+    /// leaving the saved session list untouched. Used when the user changed
+    /// nothing but the view — a view toggle must not overwrite a layout the
+    /// user declined to restore at startup.
+    /// </summary>
+    public static void UpdateViewState(bool tabsMode, int selectedTabIndex)
+    {
+        if (AppSettings.SuppressConfigWrites)
+            return;
+
+        try
+        {
+            var data = LoadLayout();
+            if (data == null)
+                return;
+
+            data.ViewMode = tabsMode ? "tabs" : "tiles";
+            // Clamp against the file's session count: the live window may be
+            // showing a different (e.g. declined) layout.
+            data.SelectedTabIndex = Math.Clamp(selectedTabIndex, 0,
+                Math.Max(0, data.Sessions.Count - 1));
+            WriteLayout(data);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to save view state: {ex.Message}");
+        }
+    }
+
+    private static void WriteLayout(LayoutData data)
+    {
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        string json = JsonSerializer.Serialize(data, options);
+        File.WriteAllText(ConfigFilePath, json);
     }
 
     /// <summary>
@@ -71,7 +116,8 @@ public static class LayoutManager
                 return null;
 
             string json = File.ReadAllText(ConfigFilePath);
-            return JsonSerializer.Deserialize<LayoutData>(json);
+            var data = JsonSerializer.Deserialize<LayoutData>(json);
+            return data == null ? null : Sanitize(data);
         }
         catch (Exception ex)
         {
@@ -81,6 +127,33 @@ public static class LayoutManager
             ConfigBackup.BackupCorruptFile(ConfigFilePath);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Repairs layout data from an imported or hand-edited file: null session
+    /// lists/elements would otherwise crash the grid and tab builders.
+    /// </summary>
+    private static LayoutData Sanitize(LayoutData data)
+    {
+        data.Rows = Math.Clamp(data.Rows, 1, 10);
+        data.Columns = Math.Clamp(data.Columns, 1, 10);
+        data.SelectedTabIndex = Math.Max(0, data.SelectedTabIndex);
+        data.Sessions ??= new List<SessionConfig>();
+        data.Sessions.RemoveAll(s => s == null);
+
+        foreach (var session in data.Sessions)
+        {
+            session.Name = string.IsNullOrWhiteSpace(session.Name) ? "Session" : session.Name;
+            session.WorkingDirectory ??= "";
+            session.AgentName = string.IsNullOrWhiteSpace(session.AgentName)
+                ? "opencode"
+                : session.AgentName;
+            session.Notes ??= "";
+            session.Tag ??= "";
+            session.Color ??= "";
+        }
+
+        return data;
     }
 
     /// <summary>
@@ -126,4 +199,25 @@ public class SessionConfig
 
     [JsonPropertyName("agent")]
     public string AgentName { get; set; } = "opencode";
+
+    [JsonPropertyName("notes")]
+    public string Notes { get; set; } = "";
+
+    [JsonPropertyName("tag")]
+    public string Tag { get; set; } = "";
+
+    /// <summary>Accent color as #rrggbb, or empty for none.</summary>
+    [JsonPropertyName("color")]
+    public string Color { get; set; } = "";
+
+    [JsonPropertyName("pinned")]
+    public bool IsPinned { get; set; }
+
+    /// <summary>
+    /// True when the user renamed the session explicitly. Auto-named sessions
+    /// follow the selected folder label; custom names are never overwritten.
+    /// Old layout files have names taken from folder labels, so false is right.
+    /// </summary>
+    [JsonPropertyName("nameCustomized")]
+    public bool IsNameCustomized { get; set; }
 }

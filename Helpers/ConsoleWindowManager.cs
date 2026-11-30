@@ -52,16 +52,16 @@ public static class ConsoleWindowManager
             // hands new consoles to Windows Terminal, whose windows cannot be
             // embedded), and works regardless of the user's terminal setting.
             //
-            // No outer quotes around the cmd payload: nested quotes would depend
-            // on cmd's fragile first/last-quote stripping. Quoting only the path
-            // keeps cmd specials (& ^ parentheses) in it literal, and '&&' keeps
-            // the agent from silently running in the wrong directory if the cd
-            // fails (e.g. UNC path). Known limitation: cmd expands %VAR% even
-            // inside quotes. The agent name is validated (single safe token).
+            // The outer cmd sets the unique title (used to locate the console
+            // window) and starts the configured shell with the agent inside it.
+            // No outer quotes around the payload: nested quotes would depend on
+            // cmd's fragile first/last-quote stripping. The agent name is
+            // validated (single safe token); the directory is quoted.
             var psi = new ProcessStartInfo
             {
                 FileName = "conhost.exe",
-                Arguments = $"cmd /k title {windowTitle} & cd /d \"{workingDirectory}\" && {agentName}",
+                Arguments = BuildLaunchArguments(windowTitle, workingDirectory, agentName,
+                    AppSettings.Current.DefaultShell),
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = true,
                 CreateNoWindow = false,
@@ -94,6 +94,12 @@ public static class ConsoleWindowManager
                 // polling interval. The prefix contains a fresh GUID, so it
                 // can only ever match our own console.
                 consoleHwnd = NativeMethods.FindWindowByTitlePrefix(windowTitle);
+
+                // PowerShell/WSL can retitle the console before the poll sees
+                // the title, so also accept the console window owned by our
+                // conhost process.
+                if (consoleHwnd == IntPtr.Zero)
+                    consoleHwnd = NativeMethods.FindConsoleWindowByProcessId(process.Id);
 
                 if (consoleHwnd == IntPtr.Zero)
                 {
@@ -138,6 +144,66 @@ public static class ConsoleWindowManager
             result.ErrorMessage = $"Error starting process: {ex.Message}";
             return result;
         }
+    }
+
+    /// <summary>
+    /// Builds the cmd.exe command line passed to conhost.exe. The outer
+    /// <c>cmd /k</c> sets the unique window title and then runs the configured
+    /// default shell with the agent inside it.
+    /// </summary>
+    private static string BuildLaunchArguments(string windowTitle, string workingDirectory,
+        string agentName, string shell)
+    {
+        string inner = shell switch
+        {
+            // PowerShell: single-quoted literal path (PowerShell escapes ' by
+            // doubling it), then the validated agent command.
+            "powershell" =>
+                $"powershell.exe -NoExit -Command \"Set-Location -LiteralPath '{workingDirectory.Replace("'", "''")}'; {agentName}\"",
+
+            // WSL: --cd accepts a Windows absolute path and converts it. bash
+            // gets a login shell so PATH/profile matches the distro's setup;
+            // exec bash keeps the console open after the agent exits.
+            "wsl" =>
+                $"wsl.exe --cd \"{workingDirectory}\" -- bash -lc \"{agentName}; exec bash\"",
+
+            // cmd: '&&' keeps the agent from silently running in the wrong
+            // directory if the cd fails (e.g. UNC path). Known limitation: cmd
+            // expands %VAR% even inside quotes.
+            _ => $"cd /d \"{workingDirectory}\" && {agentName}"
+        };
+
+        return $"cmd /k title {windowTitle} & {inner}";
+    }
+
+    /// <summary>Opens the configured shell in a directory in its own window.</summary>
+    public static void OpenShellWindow(string workingDirectory)
+    {
+        var psi = AppSettings.Current.DefaultShell switch
+        {
+            "powershell" => new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoExit -Command \"Set-Location -LiteralPath '{workingDirectory.Replace("'", "''")}'\"",
+                WorkingDirectory = workingDirectory,
+                UseShellExecute = true
+            },
+            "wsl" => new ProcessStartInfo
+            {
+                FileName = "wsl.exe",
+                Arguments = $"--cd \"{workingDirectory}\"",
+                WorkingDirectory = workingDirectory,
+                UseShellExecute = true
+            },
+            _ => new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/K cd /d \"{workingDirectory}\"",
+                WorkingDirectory = workingDirectory,
+                UseShellExecute = true
+            }
+        };
+        Process.Start(psi);
     }
 
     /// <summary>

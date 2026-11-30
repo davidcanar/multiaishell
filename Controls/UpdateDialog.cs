@@ -13,13 +13,13 @@ namespace MultiAI.Controls;
 /// </summary>
 public static class UpdateDialog
 {
-    private static readonly Brush FieldBackground = new SolidColorBrush(Color.FromRgb(0x3d, 0x3d, 0x3d));
-    private static readonly Brush FieldForeground = new SolidColorBrush(Color.FromRgb(0xe0, 0xe0, 0xe0));
-    private static readonly Brush FieldBorder = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55));
-    private static readonly Brush LabelForeground = new SolidColorBrush(Color.FromRgb(0xaa, 0xaa, 0xaa));
-    private static readonly Brush StatusForeground = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88));
-    private static readonly Brush ErrorForeground = new SolidColorBrush(Color.FromRgb(0xe0, 0x7b, 0x7b));
-    private static readonly Brush AccentGreen = new SolidColorBrush(Color.FromRgb(0x2d, 0x6d, 0x5d));
+    private static Brush FieldBackground => ThemeService.Brush("ControlBackground");
+    private static Brush FieldForeground => ThemeService.Brush("ControlForeground");
+    private static Brush FieldBorder => ThemeService.Brush("ControlBorder");
+    private static Brush LabelForeground => ThemeService.Brush("MutedForeground");
+    private static Brush StatusForeground => ThemeService.Brush("MutedForeground");
+    private static Brush ErrorForeground => new SolidColorBrush(Color.FromRgb(0xe0, 0x7b, 0x7b));
+    private static Brush AccentGreen => ThemeService.Brush("AccentBackground");
 
     private static TextBlock MakeLabel(string text) => new TextBlock
     {
@@ -29,13 +29,14 @@ public static class UpdateDialog
         FontSize = 12
     };
 
-    private static Button MakeButton(string content, string automationId, Brush background)
+    private static Button MakeButton(string content, string automationId, Brush background,
+        Brush? foreground = null)
     {
         var button = new Button
         {
             Content = content,
             Background = background,
-            Foreground = Brushes.White,
+            Foreground = foreground ?? Brushes.White,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(10, 6, 10, 6),
             MinWidth = 84,
@@ -58,21 +59,24 @@ public static class UpdateDialog
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
-            Background = new SolidColorBrush(Color.FromRgb(0x1e, 0x1e, 0x1e))
+            Background = ThemeService.Brush("WindowBackground"),
+            Foreground = ThemeService.Brush("ControlForeground"),
+            FontFamily = new FontFamily(AppSettings.Current.UiFontFamily),
+            FontSize = AppSettings.Current.UiFontSize
         };
 
         var panel = new StackPanel { Margin = new Thickness(16) };
 
         panel.Children.Add(new TextBlock
         {
-            Text = $"MultiAI {info.Version.ToString(3)} is available",
+            Text = $"MultiAI {info.DisplayVersion} is available",
             Foreground = FieldForeground,
             FontSize = 16,
             FontWeight = FontWeights.Bold
         });
         panel.Children.Add(new TextBlock
         {
-            Text = $"You are running v{UpdateManager.CurrentVersion.ToString(3)}." +
+            Text = $"You are running v{UpdateManager.CurrentVersionText}." +
                    " The update is downloaded, then the app restarts with the new version.",
             Foreground = LabelForeground,
             FontSize = 12,
@@ -84,7 +88,7 @@ public static class UpdateDialog
         var notes = new TextBox
         {
             Text = string.IsNullOrWhiteSpace(info.Notes)
-                ? $"See the release page for what changed in {info.Version.ToString(3)}."
+                ? $"See the release page for what changed in {info.DisplayVersion}."
                 : info.Notes,
             IsReadOnly = true,
             IsReadOnlyCaretVisible = true,
@@ -130,8 +134,8 @@ public static class UpdateDialog
             Margin = new Thickness(0, 14, 0, 0)
         };
         var updateButton = MakeButton("⬇ Update now", "UpdateNowButton", AccentGreen);
-        var githubButton = MakeButton("View on GitHub", "UpdateGithubButton", FieldBackground);
-        var laterButton = MakeButton("Later", "UpdateLaterButton", FieldBackground);
+        var githubButton = MakeButton("View on GitHub", "UpdateGithubButton", FieldBackground, FieldForeground);
+        var laterButton = MakeButton("Later", "UpdateLaterButton", FieldBackground, FieldForeground);
         buttonRow.Children.Add(updateButton);
         buttonRow.Children.Add(githubButton);
         buttonRow.Children.Add(laterButton);
@@ -152,28 +156,69 @@ public static class UpdateDialog
             progressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        var mainWindow = Application.Current.MainWindow as MainWindow;
+
         updateButton.Click += async (_, _) =>
         {
             SetBusy(true);
             SetStatus("Downloading update…", error: false);
+
+            bool canceled = false;
+            bool prepared = false;
+            using var cts = new CancellationTokenSource();
+
+            // Closing the dialog cancels the download and must also stop the
+            // restart. The CTS is disposed when this handler returns, but the
+            // dialog can close later, so guard the cancel.
+            EventHandler? onDialogClosed = null;
+            onDialogClosed = (_, _) =>
+            {
+                canceled = true;
+                try { cts.Cancel(); }
+                catch (ObjectDisposedException) { }
+            };
+            dlg.Closed += onDialogClosed;
+
             try
             {
-                // Closing the dialog mid-download cancels it.
-                using var cts = new CancellationTokenSource();
-                dlg.Closed += (_, _) => cts.Cancel();
-
                 var progress = new Progress<double>(p => progressBar.Value = p);
                 string zipPath = await UpdateManager.DownloadUpdateAsync(info, progress, cts.Token);
 
+                if (canceled || !dlg.IsLoaded) return;
                 SetStatus("Preparing restart…", error: false);
+
+                // Application.Shutdown() closes windows without allowing the
+                // async Closing handler to finish, so stop sessions and save
+                // the layout through the main window first.
+                if (mainWindow != null)
+                {
+                    prepared = await mainWindow.PrepareForUpdateAsync(dlg);
+                    if (!prepared)
+                    {
+                        SetBusy(false);
+                        SetStatus("Update postponed. The download is kept at: " + zipPath, error: false);
+                        return;
+                    }
+
+                    // The user closed the dialog while sessions were stopping.
+                    if (canceled || !dlg.IsLoaded)
+                    {
+                        mainWindow.AbortUpdatePreparation();
+                        return;
+                    }
+                }
+
                 if (UpdateManager.ApplyUpdateAndRestart(zipPath, info))
                 {
-                    // Normal shutdown path stops sessions and saves the layout;
-                    // the update script starts the new version once we're gone.
+                    // Sessions are stopped and the layout is saved; the update
+                    // script starts the new version once this process exits.
+                    dlg.Close();
                     Application.Current.Shutdown();
                 }
                 else
                 {
+                    if (prepared) mainWindow?.AbortUpdatePreparation();
+                    if (!dlg.IsLoaded) return;
                     SetBusy(false);
                     SetStatus("Could not start the updater. The download is kept at: " + zipPath, error: true);
                 }
@@ -184,8 +229,14 @@ public static class UpdateDialog
             }
             catch (Exception ex)
             {
+                if (prepared) mainWindow?.AbortUpdatePreparation();
+                if (!dlg.IsLoaded) return;
                 SetBusy(false);
                 SetStatus($"Update failed: {ex.Message}", error: true);
+            }
+            finally
+            {
+                dlg.Closed -= onDialogClosed;
             }
         };
 

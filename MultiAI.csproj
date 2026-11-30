@@ -8,7 +8,10 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>MultiAI.ico</ApplicationIcon>
-    <Version>0.0.7</Version>
+    <!-- Release version. Bump this (including a -beta.N suffix for
+         prereleases) before tagging: UpdateManager reads the installed
+         prerelease from the assembly's informational version. -->
+    <Version>0.0.8</Version>
     <Product>MultiAI Shell</Product>
   </PropertyGroup>
 

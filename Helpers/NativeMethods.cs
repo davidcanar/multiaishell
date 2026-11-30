@@ -145,6 +145,9 @@ internal static class NativeMethods
     public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+    public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     public static extern int GetWindowTextLength(IntPtr hWnd);
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -259,6 +262,33 @@ internal static class NativeMethods
     {
         GetWindowThreadProcessId(hWnd, out int pid);
         return pid;
+    }
+
+    /// <summary>
+    /// Finds the classic console window (class ConsoleWindowClass) owned by
+    /// <paramref name="pid"/>. Used as a fallback when the unique title we set
+    /// was overwritten before we could find it (PowerShell/WSL can retitle the
+    /// console faster than the title poll).
+    /// </summary>
+    public static IntPtr FindConsoleWindowByProcessId(int pid)
+    {
+        if (pid <= 0) return IntPtr.Zero;
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((hWnd, lParam) =>
+        {
+            GetWindowThreadProcessId(hWnd, out int windowPid);
+            if (windowPid != pid) return true;
+
+            var className = new StringBuilder(64);
+            GetClassName(hWnd, className, className.Capacity);
+            if (className.ToString().Equals("ConsoleWindowClass", StringComparison.OrdinalIgnoreCase))
+            {
+                found = hWnd;
+                return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
     }
 
     /// <summary>

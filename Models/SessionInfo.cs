@@ -22,19 +22,107 @@ public class SessionInfo : INotifyPropertyChanged
     private string _errorMessage = string.Empty;
     private bool _isExternal;
     private string _agentName = "opencode";
+    private string _notes = string.Empty;
+    private string _tag = string.Empty;
+    private string _color = string.Empty;
+    private bool _isPinned;
+    private bool _isNameCustomized;
 
     public Guid Id { get; set; } = Guid.NewGuid();
 
     public string Name
     {
         get => _name;
-        set { _name = value; OnPropertyChanged(); }
+        set
+        {
+            if (_name == value) return;
+            _name = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DisplayLabel));
+        }
     }
+
+    /// <summary>
+    /// True once the user renamed the session explicitly. Auto-named sessions
+    /// follow the selected saved-folder label; a custom name is never
+    /// overwritten by a folder change.
+    /// </summary>
+    public bool IsNameCustomized
+    {
+        get => _isNameCustomized;
+        set
+        {
+            if (_isNameCustomized == value) return;
+            _isNameCustomized = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Free-form notes / current task, shown in the tile and tab tooltips.</summary>
+    public string Notes
+    {
+        get => _notes;
+        set
+        {
+            if (_notes == value) return;
+            _notes = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Short tag such as "bugfix" or "review", shown next to the name.</summary>
+    public string Tag
+    {
+        get => _tag;
+        set
+        {
+            if (_tag == value) return;
+            _tag = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Accent color as #rrggbb, or empty for none.</summary>
+    public string Color
+    {
+        get => _color;
+        set
+        {
+            if (_color == value) return;
+            _color = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasColor));
+        }
+    }
+
+    public bool HasColor => !string.IsNullOrWhiteSpace(_color);
+
+    /// <summary>Pinned sessions show a star and survive "Remove All Closed".</summary>
+    public bool IsPinned
+    {
+        get => _isPinned;
+        set
+        {
+            if (_isPinned == value) return;
+            _isPinned = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DisplayLabel));
+        }
+    }
+
+    /// <summary>Label shown in the tile header and tab list (★ prefix when pinned).</summary>
+    public string DisplayLabel => (IsPinned ? "★ " : "") +
+        (string.IsNullOrWhiteSpace(_name) ? "Session" : _name);
 
     public string WorkingDirectory
     {
         get => _workingDirectory;
-        set { _workingDirectory = value; OnPropertyChanged(); }
+        set
+        {
+            if (_workingDirectory == value) return;
+            _workingDirectory = value;
+            OnPropertyChanged();
+        }
     }
 
     public SessionStatus Status
@@ -67,7 +155,12 @@ public class SessionInfo : INotifyPropertyChanged
     public string AgentName
     {
         get => _agentName;
-        set { _agentName = value; OnPropertyChanged(); }
+        set
+        {
+            if (_agentName == value) return;
+            _agentName = value;
+            OnPropertyChanged();
+        }
     }
 
     public bool IsExternal

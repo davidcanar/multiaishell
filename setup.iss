@@ -1,6 +1,6 @@
 #define AppName "MultiAI Shell"
 #define AppExeName "MultiAI"
-#define AppVersion "0.0.7"
+#define AppVersion "0.0.8"
 
 [Setup]
 AppId={{7A6E2C41-9B3D-4E8A-A1F2-3C5D7E9B0A4C}

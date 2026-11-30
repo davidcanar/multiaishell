@@ -109,12 +109,10 @@ public static class DictationManager
     // ——— Settings persistence ———
 
     private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "MultiAI", "dictation.json");
+        AppSettings.ConfigDirectory, "dictation.json");
 
     private static readonly string ModelsRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "MultiAI", "asr");
+        AppSettings.ConfigDirectory, "asr");
 
     /// <summary>
     /// The model dictation uses. Lazily loaded from dictation.json (the
@@ -167,6 +165,8 @@ public static class DictationManager
 
     private static void SaveSettings()
     {
+        if (AppSettings.SuppressConfigWrites) return;
+
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
@@ -188,6 +188,51 @@ public static class DictationManager
                File.Exists(Path.Combine(dir, "encoder.int8.onnx")) &&
                File.Exists(Path.Combine(dir, "decoder.int8.onnx")) &&
                File.Exists(Path.Combine(dir, "joiner.int8.onnx"));
+    }
+
+    /// <summary>Total size on disk of an installed model, in bytes (0 when absent).</summary>
+    public static long GetModelSizeBytes(DictationModel model)
+    {
+        try
+        {
+            string dir = GetModelDir(model);
+            if (!Directory.Exists(dir)) return 0;
+            return Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+                            .Sum(f => new FileInfo(f).Length);
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// Deletes an installed model's files. Unloads the recognizer first when it
+    /// is the model in memory, so the next dictation re-downloads/reloads.
+    /// Returns true when the model folder is gone afterwards.
+    /// </summary>
+    public static bool DeleteModel(DictationModel model)
+    {
+        if (State != DictationState.Idle)
+            throw new InvalidOperationException("A dictation is in progress.");
+
+        lock (_recognizerLock)
+        {
+            if (_loadedModelId == model.Id)
+            {
+                _recognizer?.Dispose();
+                _recognizer = null;
+                _loadedModelId = null;
+            }
+        }
+
+        try
+        {
+            string dir = GetModelDir(model);
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+            return !Directory.Exists(dir);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>

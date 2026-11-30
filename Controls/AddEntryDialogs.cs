@@ -11,10 +11,10 @@ namespace MultiAI.Controls;
 /// </summary>
 public static class AddEntryDialogs
 {
-    private static readonly Brush FieldBackground = new SolidColorBrush(Color.FromRgb(0x3d, 0x3d, 0x3d));
-    private static readonly Brush FieldForeground = new SolidColorBrush(Color.FromRgb(0xe0, 0xe0, 0xe0));
-    private static readonly Brush FieldBorder = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55));
-    private static readonly Brush LabelForeground = new SolidColorBrush(Color.FromRgb(0xaa, 0xaa, 0xaa));
+    private static Brush FieldBackground => ThemeService.Brush("ControlBackground");
+    private static Brush FieldForeground => ThemeService.Brush("ControlForeground");
+    private static Brush FieldBorder => ThemeService.Brush("ControlBorder");
+    private static Brush LabelForeground => ThemeService.Brush("MutedForeground");
 
     private static TextBox MakeTextBox(string automationId)
     {
@@ -38,13 +38,14 @@ public static class AddEntryDialogs
         FontSize = 12
     };
 
-    private static Button MakeButton(string content, string automationId, Brush background)
+    private static Button MakeButton(string content, string automationId, Brush background,
+        Brush? foreground = null)
     {
         var button = new Button
         {
             Content = content,
             Background = background,
-            Foreground = Brushes.White,
+            Foreground = foreground ?? Brushes.White,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(10, 6, 10, 6),
             MinWidth = 84,
@@ -63,7 +64,10 @@ public static class AddEntryDialogs
         SizeToContent = SizeToContent.Height,
         WindowStartupLocation = WindowStartupLocation.CenterOwner,
         ResizeMode = ResizeMode.NoResize,
-        Background = new SolidColorBrush(Color.FromRgb(0x1e, 0x1e, 0x1e))
+        Background = ThemeService.Brush("WindowBackground"),
+        Foreground = ThemeService.Brush("ControlForeground"),
+        FontFamily = new FontFamily(AppSettings.Current.UiFontFamily),
+        FontSize = AppSettings.Current.UiFontSize
     };
 
     /// <summary>
@@ -83,7 +87,7 @@ public static class AddEntryDialogs
 
         panel.Children.Add(MakeLabel("Folder"));
         var folderBox = MakeTextBox("FolderTextBox");
-        var browseButton = MakeButton("Browse…", "BrowseButton", FieldBackground);
+        var browseButton = MakeButton("Browse…", "BrowseButton", FieldBackground, FieldForeground);
         var folderRow = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 4) };
         folderRow.Children.Add(browseButton);
         DockPanel.SetDock(browseButton, Dock.Right);
@@ -101,8 +105,8 @@ public static class AddEntryDialogs
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 14, 0, 0)
         };
-        var okButton = MakeButton("OK", "OkButton", new SolidColorBrush(Color.FromRgb(0x2d, 0x5d, 0x8d)));
-        var cancelButton = MakeButton("Cancel", "CancelButton", FieldBackground);
+        var okButton = MakeButton("OK", "OkButton", ThemeService.Brush("AccentBackground"));
+        var cancelButton = MakeButton("Cancel", "CancelButton", FieldBackground, FieldForeground);
         buttonRow.Children.Add(okButton);
         buttonRow.Children.Add(cancelButton);
         panel.Children.Add(buttonRow);
@@ -193,8 +197,8 @@ public static class AddEntryDialogs
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 14, 0, 0)
         };
-        var okButton = MakeButton("OK", "OkButton", new SolidColorBrush(Color.FromRgb(0x2d, 0x5d, 0x8d)));
-        var cancelButton = MakeButton("Cancel", "CancelButton", FieldBackground);
+        var okButton = MakeButton("OK", "OkButton", ThemeService.Brush("AccentBackground"));
+        var cancelButton = MakeButton("Cancel", "CancelButton", FieldBackground, FieldForeground);
         buttonRow.Children.Add(okButton);
         buttonRow.Children.Add(cancelButton);
         panel.Children.Add(buttonRow);

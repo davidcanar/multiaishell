@@ -6,14 +6,15 @@
              Cursor="Hand"
              SnapsToDevicePixels="True"
              UseLayoutRounding="True">
-    <Border CornerRadius="15" Background="#3d3d3d" BorderBrush="#555" BorderThickness="1" Padding="3">
+    <Border CornerRadius="15" Background="{DynamicResource ControlBackground}"
+            BorderBrush="{DynamicResource ControlBorder}" BorderThickness="1" Padding="3">
         <Grid>
             <!-- Sliding thumb: rests over the selected side -->
             <Border x:Name="Thumb"
                     Width="72"
                     HorizontalAlignment="Left"
                     CornerRadius="11"
-                    Background="#4ec9b0">
+                    Background="{DynamicResource AccentForeground}">
                 <Border.RenderTransform>
                     <TranslateTransform x:Name="ThumbTransform" X="0" />
                 </Border.RenderTransform>
@@ -28,17 +29,17 @@
                 <TextBlock x:Name="TilesLabel"
                            Grid.Column="0"
                            Text="Tiles"
-                           FontSize="12"
+                           FontSize="{DynamicResource AppSmallFontSize}"
                            FontWeight="SemiBold"
-                           Foreground="#1e1e1e"
+                           Foreground="{DynamicResource AccentContrast}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
                 <TextBlock x:Name="TabsLabel"
                            Grid.Column="1"
                            Text="Tabs"
-                           FontSize="12"
+                           FontSize="{DynamicResource AppSmallFontSize}"
                            FontWeight="SemiBold"
-                           Foreground="#999"
+                           Foreground="{DynamicResource MutedForeground}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
             </Grid>

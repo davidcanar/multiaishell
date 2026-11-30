@@ -10,7 +10,10 @@
          Title="MultiAI - OpenCode Grid Manager"
         Height="900" Width="1400"
         Icon="MultiAI.ico"
-        Background="#1e1e1e"
+        Background="{DynamicResource WindowBackground}"
+        Foreground="{DynamicResource ControlForeground}"
+        FontFamily="{DynamicResource AppFontFamily}"
+        FontSize="{DynamicResource AppBodyFontSize}"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         SnapsToDevicePixels="True"
@@ -29,12 +32,12 @@
 
     <Window.Resources>
         <Style TargetType="Button" x:Key="ToolbarButton">
-            <Setter Property="Background" Value="#3d3d3d" />
-            <Setter Property="Foreground" Value="#ccc" />
-            <Setter Property="BorderBrush" Value="#555" />
+            <Setter Property="Background" Value="{DynamicResource ControlBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="8,4" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
             <Setter Property="Margin" Value="2,0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -59,12 +62,12 @@
         </Style>
 
         <Style TargetType="TextBox" x:Key="ToolbarTextBox">
-            <Setter Property="Background" Value="#3d3d3d" />
-            <Setter Property="Foreground" Value="#ccc" />
-            <Setter Property="BorderBrush" Value="#555" />
+            <Setter Property="Background" Value="{DynamicResource ControlBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="4,2" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Width" Value="50" />
@@ -73,14 +76,14 @@
         </Style>
 
         <Style TargetType="Label" x:Key="ToolbarLabel">
-            <Setter Property="Foreground" Value="#aaa" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedForeground}" />
+            <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="4,0" />
         </Style>
 
         <Style TargetType="Separator" x:Key="ToolbarSeparator">
-            <Setter Property="Background" Value="#555" />
+            <Setter Property="Background" Value="{DynamicResource ControlBorder}" />
             <Setter Property="Width" Value="1" />
             <Setter Property="Height" Value="20" />
             <Setter Property="Margin" Value="6,0" />
@@ -89,11 +92,11 @@
 
         <!-- Tab strip items (Tabs view, right-hand session list) -->
         <Style x:Key="TabStripItemStyle" TargetType="Button">
-            <Setter Property="Background" Value="#2d2d2d" />
-            <Setter Property="Foreground" Value="#ccc" />
+            <Setter Property="Background" Value="{DynamicResource TabIdleBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForeground}" />
             <Setter Property="Height" Value="34" />
             <Setter Property="Margin" Value="4,3" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -141,7 +144,7 @@
             <Setter Property="Width" Value="46" />
             <Setter Property="Height" Value="30" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#ccc" />
+            <Setter Property="Foreground" Value="{DynamicResource ControlForeground}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Cursor" Value="Hand" />
@@ -159,7 +162,7 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#505050" />
+                    <Setter Property="Background" Value="{DynamicResource WindowButtonHover}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -167,7 +170,7 @@
         <Style TargetType="Button" x:Key="CloseWindowButton" BasedOn="{StaticResource WindowButton}">
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#c42b1c" />
+                    <Setter Property="Background" Value="{DynamicResource CloseButtonHover}" />
                     <Setter Property="Foreground" Value="#fff" />
                 </Trigger>
             </Style.Triggers>
@@ -176,9 +179,9 @@
         <!-- Link-style toolbar button (used for the Update Available notice) -->
         <Style TargetType="Button" x:Key="ToolbarLink">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#e5c07b" />
+            <Setter Property="Foreground" Value="{DynamicResource StarForeground}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -200,7 +203,7 @@
         </Style>
     </Window.Resources>
 
-    <Border x:Name="WindowBorder" BorderBrush="#444" BorderThickness="1">
+    <Border x:Name="WindowBorder" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -209,7 +212,8 @@
         </Grid.RowDefinitions>
 
         <!-- ========== TOOLBAR (draggable region) ========== -->
-        <Border Grid.Row="0" Background="#2d2d2d" BorderBrush="#444" BorderThickness="0,0,0,1"
+        <Border Grid.Row="0" Background="{DynamicResource ToolbarBackground}"
+                BorderBrush="{DynamicResource ToolbarBorder}" BorderThickness="0,0,0,1"
                 MouseLeftButtonDown="Toolbar_MouseLeftButtonDown"
                 MouseDown="Toolbar_MouseDown">
             <Grid>
@@ -224,8 +228,8 @@
                     <Image Source="MultiAI.ico" Width="20" Height="20" Margin="0,0,6,0"
                            RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="MultiAI"
-                               Foreground="#4ec9b0"
-                               FontSize="16"
+                               Foreground="{DynamicResource AccentForeground}"
+                               FontSize="{DynamicResource AppTitleFontSize}"
                                FontWeight="Bold"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -242,9 +246,9 @@
                 <Button x:Name="NewWindowButton"
                         Content="＋ New Window"
                         Style="{StaticResource ToolbarButton}"
-                        Background="#2d6d5d"
+                        Background="{DynamicResource AccentBackground}"
                         Foreground="#fff"
-                        ToolTip="Add one session: windows fill up to 4 per row, then start a new row. In Tabs mode this adds a new tab."
+                        ToolTip="Add one session (Ctrl+Shift+N): windows fill up to 4 per row, then start a new row. In Tabs mode this adds a new tab."
                         Click="NewWindowButton_Click" />
 
                 <Separator Style="{StaticResource ToolbarSeparator}" />
@@ -254,10 +258,10 @@
                 <ComboBox x:Name="PresetsCombo"
                           Width="90"
                           Height="22"
-                          FontSize="12"
-                          Foreground="#e0e0e0"
-                          Background="#3d3d3d"
-                          BorderBrush="#555"
+                          FontSize="{DynamicResource AppSmallFontSize}"
+                          Foreground="{DynamicResource ControlForeground}"
+                          Background="{DynamicResource ControlBackground}"
+                          BorderBrush="{DynamicResource ControlBorder}"
                           ToolTip="Pick a grid preset, or enter a custom size"
                           SelectionChanged="PresetsCombo_SelectionChanged">
 
@@ -274,7 +278,7 @@
                                 <TextBox x:Name="RowsBox" Text="2"
                                          Style="{StaticResource ToolbarTextBox}"
                                          Width="32" ToolTip="Number of rows (1-10)" />
-                                <TextBlock Text="×" Foreground="#888" FontSize="14"
+                                <TextBlock Text="×" Foreground="{DynamicResource MutedForeground}" FontSize="14"
                                            VerticalAlignment="Center" Margin="2,0" />
                                 <TextBox x:Name="ColsBox" Text="3"
                                          Style="{StaticResource ToolbarTextBox}"
@@ -331,10 +335,10 @@
                           Width="105"
                           Height="22"
                           Margin="0,0,4,0"
-                          FontSize="12"
-                          Foreground="#e0e0e0"
-                          Background="#3d3d3d"
-                          BorderBrush="#555"
+                          FontSize="{DynamicResource AppSmallFontSize}"
+                          Foreground="{DynamicResource ControlForeground}"
+                          Background="{DynamicResource ControlBackground}"
+                          BorderBrush="{DynamicResource ControlBorder}"
                           ToolTip="Agent to use when launching all sessions. Right-click to edit or remove entries."
                           SelectionChanged="ToolbarAgentCombo_SelectionChanged"
                           MouseRightButtonUp="ToolbarAgentCombo_RightClick" />
@@ -342,7 +346,7 @@
                 <Button x:Name="LaunchAllButton"
                         Content="▶ Launch All"
                         Style="{StaticResource ToolbarButton}"
-                        Background="#2d6d2d"
+                        Background="{DynamicResource SuccessBackground}"
                         Foreground="#fff"
                         ToolTip="Launch all stopped sessions"
                         Click="LaunchAllButton_Click" />
@@ -350,15 +354,15 @@
                 <Button x:Name="StopAllButton"
                         Content="■ Stop All"
                         Style="{StaticResource ToolbarButton}"
-                        Background="#6d2d2d"
-                        Foreground="#ff8888"
+                        Background="{DynamicResource DangerBackground}"
+                        Foreground="#fff"
                         ToolTip="Stop all running sessions"
                         Click="ClearAllButton_Click" />
 
                 <Button x:Name="RemoveClosedButton"
                         Content="🗑 Remove All Closed"
                         Style="{StaticResource ToolbarButton}"
-                        ToolTip="Remove every session that is not running; running sessions are kept"
+                        ToolTip="Remove every session that is not running; running and pinned sessions are kept"
                         Click="RemoveClosedButton_Click" />
 
                 <!-- Dictate: captures microphone audio and inserts the transcribed
@@ -370,6 +374,29 @@
                         ToolTip="Dictate into the focused console: click to start, click again to insert; Esc cancels. First use downloads a speech model (Esc or this button cancels the download). Right-click to switch models."
                         Click="DictateButton_Click"
                         MouseRightButtonUp="DictateButton_RightClick" />
+
+                <!-- Broadcast (Ctrl+Enter): one line to every running session -->
+                <Button x:Name="BroadcastButton"
+                        Content="📣"
+                        Style="{StaticResource ToolbarButton}"
+                        ToolTip="Broadcast: send one line to every running session (Ctrl+Enter)"
+                        Click="BroadcastButton_Click" />
+
+                <!-- Settings -->
+                <Button x:Name="SettingsButton"
+                        Content="⚙"
+                        Style="{StaticResource ToolbarButton}"
+                        ToolTip="Settings: theme, fonts, default shell, startup, updates, dictation models, config export"
+                        Click="SettingsButton_Click" />
+
+                <!-- Help: full shortcut reference (F1) -->
+                <Button x:Name="HelpButton"
+                        Content="?"
+                        Style="{StaticResource ToolbarButton}"
+                        FontWeight="Bold"
+                        AutomationProperties.Name="Keyboard shortcuts"
+                        ToolTip="Help: all keyboard shortcuts and mouse gestures (F1)"
+                        Click="HelpButton_Click" />
             </WrapPanel>
 
                 <!-- Window chrome buttons -->
@@ -404,8 +431,11 @@
                       Grid.Row="1"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto"
-                      Background="#1a1a1a"
-                      HorizontalAlignment="Stretch">
+                      Background="{DynamicResource GridBackground}"
+                      HorizontalAlignment="Stretch"
+                      AllowDrop="True"
+                      PreviewDragOver="SessionsGrid_PreviewDragOver"
+                      PreviewDrop="SessionsGrid_PreviewDrop">
             <Grid x:Name="SessionsGrid"
                   HorizontalAlignment="Stretch"
                   VerticalAlignment="Stretch"
@@ -413,7 +443,8 @@
         </ScrollViewer>
 
         <!-- ========== STATUS BAR ========== -->
-        <Border Grid.Row="2" Background="#2d2d2d" Padding="8,4" BorderBrush="#444" BorderThickness="0,1,0,0">
+        <Border Grid.Row="2" Background="{DynamicResource ToolbarBackground}" Padding="8,4"
+                BorderBrush="{DynamicResource ToolbarBorder}" BorderThickness="0,1,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -425,8 +456,8 @@
                 <TextBlock x:Name="StatusBarText"
                            Grid.Column="0"
                            Text="Ready"
-                           Foreground="#888"
-                           FontSize="11" />
+                           Foreground="{DynamicResource MutedForeground}"
+                           FontSize="{DynamicResource AppSmallFontSize}" />
 
                 <!-- Cancel link for long-running dictation work (transcription
                      or model download); shown/labelled by the state handler. -->
@@ -435,7 +466,7 @@
                         Content="Cancel transcription"
                         Style="{StaticResource ToolbarLink}"
                         Margin="8,0,0,0"
-                        FontSize="11"
+                        FontSize="{DynamicResource AppSmallFontSize}"
                         Visibility="Collapsed"
                         ToolTip="Discard the running transcription (Esc also cancels)"
                         Click="DictationCancelButton_Click" />
@@ -443,15 +474,15 @@
                 <TextBlock x:Name="VersionText"
                            Grid.Column="2"
                            HorizontalAlignment="Center"
-                           Foreground="#666"
-                           FontSize="11"
+                           Foreground="{DynamicResource FaintForeground}"
+                           FontSize="{DynamicResource AppSmallFontSize}"
                            ToolTip="MultiAI Shell version" />
 
                 <TextBlock x:Name="SessionCountText"
                            Grid.Column="3"
                            Text="0 sessions"
-                           Foreground="#888"
-                           FontSize="11" />
+                           Foreground="{DynamicResource MutedForeground}"
+                           FontSize="{DynamicResource AppSmallFontSize}" />
             </Grid>
         </Border>
     </Grid>

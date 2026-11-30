@@ -145,7 +145,7 @@ public class ConsoleHost : HwndHost
         return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
     }
 
-    // ——— Low-level keyboard hook for Ctrl+V ———
+    // ——— Low-level keyboard hook for Ctrl+V and shell shortcuts ———
     //
     // The embedded console is a cross-process child window, so keystrokes typed
     // into it bypass WPF entirely — intercepting Ctrl+V there requires a global
@@ -153,6 +153,43 @@ public class ConsoleHost : HwndHost
     // MultiAI's own window is the foreground window and one of the embedded
     // consoles verifiably holds keyboard focus, and the hook is uninstalled
     // while no console is embedded.
+
+    /// <summary>Shell-level shortcuts that must also work while a console has focus.</summary>
+    public enum ShellShortcutKind
+    {
+        FocusSession,
+        PreviousTab,
+        NextTab,
+        NewSession,
+        Broadcast,
+        CommandPalette,
+        Rename,
+        Settings,
+        Help,
+        ExitFocusMode
+    }
+
+    public readonly record struct ShellShortcut(ShellShortcutKind Kind, int Number = 0);
+
+    /// <summary>Raised on the UI thread when a shell shortcut was pressed inside a console.</summary>
+    public static event Action<ShellShortcut>? ShellShortcutRequested;
+
+    /// <summary>True while one session is maximized; Esc then restores the grid.</summary>
+    public static bool FocusModeActive { get; set; }
+
+    /// <summary>
+    /// Raised when an embedded console gains keyboard focus. Lets the shell
+    /// keep "the session I'm typing in" current for F2/palette actions even
+    /// though console clicks bypass WPF.
+    /// </summary>
+    public static event Action<ConsoleHost>? FocusedHostChanged;
+
+    private static void RaiseShellShortcut(ShellShortcut shortcut)
+    {
+        var host = _instances.FirstOrDefault();
+        if (host == null) return;
+        host.Dispatcher.BeginInvoke(new Action(() => ShellShortcutRequested?.Invoke(shortcut)));
+    }
 
     private static readonly List<ConsoleHost> _instances = new();
     private static IntPtr _kbHookId = IntPtr.Zero;
@@ -246,6 +283,57 @@ public class ConsoleHost : HwndHost
                     _instances[0].Dispatcher.BeginInvoke(new Action(DictationManager.Cancel));
                     return (IntPtr)1; // Block the keystroke
                 }
+
+                // Esc also restores the grid when one session is maximized.
+                // Checked after the dictation branch so cancelling a recording
+                // wins while dictation is active.
+                if (vkCode == VK_ESCAPE && FocusModeActive &&
+                    FindFocusedHost() != null && _instances.Count > 0)
+                {
+                    RaiseShellShortcut(new ShellShortcut(ShellShortcutKind.ExitFocusMode));
+                    return (IntPtr)1;
+                }
+
+                // Shell shortcuts while typing into a console. Scoped like Ctrl+V:
+                // only when MultiAI owns the foreground window and one of its
+                // consoles holds keyboard focus.
+                bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+                bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+                bool alt = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+
+                if (FindFocusedHost() != null && _instances.Count > 0)
+                {
+                    ShellShortcut? shortcut = null;
+
+                    if (ctrl && !shift && !alt && vkCode is >= 0x31 and <= 0x39)
+                        shortcut = new ShellShortcut(ShellShortcutKind.FocusSession,
+                            vkCode - 0x30);
+                    else if (ctrl && !shift && !alt && vkCode is >= 0x61 and <= 0x69) // numpad
+                        shortcut = new ShellShortcut(ShellShortcutKind.FocusSession,
+                            vkCode - 0x60);
+                    else if (ctrl && shift && vkCode == 0x4E)      // Ctrl+Shift+N
+                        shortcut = new ShellShortcut(ShellShortcutKind.NewSession);
+                    else if (ctrl && !shift && !alt && vkCode is 0x0D or 0x0A) // Ctrl+Enter
+                        shortcut = new ShellShortcut(ShellShortcutKind.Broadcast);
+                    else if (ctrl && !shift && !alt && vkCode == 0x4B)         // Ctrl+K
+                        shortcut = new ShellShortcut(ShellShortcutKind.CommandPalette);
+                    else if (ctrl && !shift && !alt && vkCode == 0xBC)         // Ctrl+,
+                        shortcut = new ShellShortcut(ShellShortcutKind.Settings);
+                    else if (!ctrl && !shift && !alt && vkCode == 0x71)        // F2
+                        shortcut = new ShellShortcut(ShellShortcutKind.Rename);
+                    else if (!ctrl && !shift && !alt && vkCode == 0x70)        // F1
+                        shortcut = new ShellShortcut(ShellShortcutKind.Help);
+                    else if (alt && !ctrl && !shift && vkCode == 0x25)         // Alt+Left
+                        shortcut = new ShellShortcut(ShellShortcutKind.PreviousTab);
+                    else if (alt && !ctrl && !shift && vkCode == 0x27)         // Alt+Right
+                        shortcut = new ShellShortcut(ShellShortcutKind.NextTab);
+
+                    if (shortcut != null)
+                    {
+                        RaiseShellShortcut(shortcut.Value);
+                        return (IntPtr)1; // Block the keystroke
+                    }
+                }
             }
         }
 
@@ -319,6 +407,18 @@ public class ConsoleHost : HwndHost
 
     /// <summary>The last console that held keyboard focus (see GetDictationTarget).</summary>
     private static ConsoleHost? _lastFocusedHost;
+
+    /// <summary>
+    /// The embedded console that most recently held keyboard focus, if it is
+    /// still alive. Used for actions that follow "the session I'm typing in"
+    /// (F2, palette session commands) because clicks into the hosted console
+    /// never reach WPF's focus tracking.
+    /// </summary>
+    public static ConsoleHost? LastFocusedHost =>
+        _lastFocusedHost is { IsEmbedded: true } last &&
+        NativeMethods.IsWindow(last._consoleHandle)
+            ? last
+            : null;
 
     /// <summary>
     /// The embedded console toolbar actions that follow the click-to-type model
@@ -567,7 +667,7 @@ public class ConsoleHost : HwndHost
     /// bracketed pastes, which carry their own ESC[200~/ESC[201~ markers);
     /// without it control characters are stripped as for any plain text paste.
     /// </summary>
-    public void PasteText(string text, bool allowEscape = false)
+    public void PasteText(string text, bool allowEscape = false, bool submitAfter = false)
     {
         if (string.IsNullOrEmpty(text)) return;
 
@@ -577,11 +677,26 @@ public class ConsoleHost : HwndHost
         text = text.Replace("\r\n", "\n").Replace('\r', '\n');
 
         // Method 1: WriteConsoleInput (injects directly into console input buffer)
-        if (_processId > 0 && PasteViaConsoleInput(text, allowEscape))
+        if (_processId > 0 && PasteViaConsoleInput(text, allowEscape, submitAfter))
             return;
 
         // Method 2: Fallback - send WM_CHAR messages to the console window
-        PasteViaWindowMessages(text);
+        PasteViaWindowMessages(text, submitAfter);
+    }
+
+    /// <summary>
+    /// Sends one line to the console and submits it (bracketed paste + Enter).
+    /// Used by the broadcast dialog. Runs on a worker so a long line never
+    /// blocks the UI.
+    /// </summary>
+    public void SendLine(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        text = text.Replace("\x1b", "");
+
+        // The typed text arrives as one bracketed paste (so TUIs treat it as a
+        // single chunk); a separate Enter key record submits it.
+        Task.Run(() => PasteText(BracketedPaste(text), allowEscape: true, submitAfter: true));
     }
 
     /// <summary>
@@ -597,15 +712,15 @@ public class ConsoleHost : HwndHost
     /// also cycled by the font watchdog, so every cycle takes _consoleStateLock;
     /// UI-thread callers use Monitor.TryEnter and skip when a paste holds it.
     /// </summary>
-    private bool PasteViaConsoleInput(string text, bool allowEscape = false)
+    private bool PasteViaConsoleInput(string text, bool allowEscape = false, bool submitAfter = false)
     {
         lock (_consoleStateLock)
         {
-            return PasteViaConsoleInputCore(text, allowEscape);
+            return PasteViaConsoleInputCore(text, allowEscape, submitAfter);
         }
     }
 
-    private bool PasteViaConsoleInputCore(string text, bool allowEscape)
+    private bool PasteViaConsoleInputCore(string text, bool allowEscape, bool submitAfter)
     {
         try
         {
@@ -622,7 +737,7 @@ public class ConsoleHost : HwndHost
 
                 try
                 {
-                    var records = BuildKeyRecords(text, allowEscape);
+                    var records = BuildKeyRecords(text, allowEscape, submitAfter);
                     if (records.Length == 0)
                         return true; // nothing printable to paste
 
@@ -687,9 +802,10 @@ public class ConsoleHost : HwndHost
     /// clipboard text; the image path pastes a generated path), so the markers
     /// are the only escapes in the stream.
     /// </summary>
-    private static INPUT_RECORD[] BuildKeyRecords(string text, bool allowEscape = false)
+    private static INPUT_RECORD[] BuildKeyRecords(string text, bool allowEscape = false,
+        bool submitAfter = false)
     {
-        var records = new List<INPUT_RECORD>(text.Length * 2);
+        var records = new List<INPUT_RECORD>(text.Length * 2 + 2);
 
         foreach (char ch in text)
         {
@@ -719,6 +835,14 @@ public class ConsoleHost : HwndHost
 
             records.Add(MakeKeyRecord(true, vk, ch, controlState));
             records.Add(MakeKeyRecord(false, vk, ch, controlState));
+        }
+
+        // A real Enter key press (VK_RETURN, CR) submits the pasted line in a
+        // TUI; a bare LF above only inserts a newline.
+        if (submitAfter)
+        {
+            records.Add(MakeKeyRecord(true, 0x0D, '\r', 0));
+            records.Add(MakeKeyRecord(false, 0x0D, '\r', 0));
         }
 
         return records.ToArray();
@@ -774,7 +898,7 @@ public class ConsoleHost : HwndHost
     /// otherwise spaces arrive as Ctrl+Space, which VT input translates to NUL
     /// and the agent drops them.
     /// </summary>
-    private void PasteViaWindowMessages(string text)
+    private void PasteViaWindowMessages(string text, bool submitAfter = false)
     {
         Task.Run(() =>
         {
@@ -809,6 +933,20 @@ public class ConsoleHost : HwndHost
                     System.Threading.Thread.Sleep(5);
                 }
             }
+
+            // Submit the line with a CR that cooked-mode readers and VT input
+            // both interpret as the Enter key.
+            if (submitAfter)
+            {
+                for (int retry = 0; ; retry++)
+                {
+                    if (PostMessage(_consoleHandle, WM_CHAR, (IntPtr)(ushort)'\r', IntPtr.Zero) != IntPtr.Zero)
+                        break;
+                    if (retry >= 200 || !NativeMethods.IsWindow(_consoleHandle))
+                        return;
+                    System.Threading.Thread.Sleep(5);
+                }
+            }
         });
     }
 
@@ -825,15 +963,16 @@ public class ConsoleHost : HwndHost
         if (!_isEmbedded) return;
 
         var menu = new ContextMenu();
-        menu.Foreground = Brushes.White;
-        menu.Background = new SolidColorBrush(Color.FromRgb(45, 45, 45));
+        menu.Foreground = ThemeService.Brush("ControlForeground");
+        menu.Background = ThemeService.Brush("MenuBackground");
+        menu.BorderBrush = ThemeService.Brush("MenuBorder");
 
         var pasteItem = new MenuItem
         {
             Header = "Paste",
             InputGestureText = "Ctrl+V",
-            Foreground = Brushes.White,
-            FontSize = 12
+            Foreground = ThemeService.Brush("ControlForeground"),
+            FontSize = AppSettings.Current.UiFontSize - 1
         };
         pasteItem.Click += (_, _) => PasteFromClipboard();
         menu.Items.Add(pasteItem);
@@ -871,6 +1010,7 @@ public class ConsoleHost : HwndHost
         if (!NativeMethods.IsWindow(_consoleHandle)) return;
 
         _lastFocusedHost = this;
+        FocusedHostChanged?.Invoke(this);
 
         try
         {
@@ -1018,8 +1158,10 @@ public class ConsoleHost : HwndHost
         }
     }
 
-    private const short DesiredFontHeight = 16;
-    private const string DesiredFontFace = "Consolas";
+    private static short DesiredFontHeight =>
+        (short)Math.Clamp((int)Math.Round(AppSettings.Current.ConsoleFontSize), 8, 36);
+
+    private static string DesiredFontFace => AppSettings.Current.ConsoleFontFamily;
 
     // One watchdog shared by all embedded consoles: each check runs a process-global
     // FreeConsole/AttachConsole cycle, so a single timer keeps that churn bounded and

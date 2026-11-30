@@ -11,6 +11,15 @@ namespace MultiAI.Helpers;
 public class UpdateInfo
 {
     public required Version Version { get; init; }
+
+    /// <summary>The release tag, e.g. v0.0.9-beta.1, for display.</summary>
+    public string TagName { get; init; } = "";
+
+    /// <summary>Version for UI text, including the prerelease suffix.</summary>
+    public string DisplayVersion => string.IsNullOrWhiteSpace(TagName)
+        ? Version.ToString(3)
+        : TagName.TrimStart('v', 'V');
+
     public string ReleaseName { get; init; } = "";
     public string Notes { get; init; } = "";
     public string ReleaseUrl { get; init; } = "";
@@ -32,10 +41,46 @@ public static class UpdateManager
     public static Version CurrentVersion { get; } =
         Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
 
+    /// <summary>
+    /// Prerelease suffix of this build from its informational version
+    /// (0.0.9-beta.1+commit → "beta.1"), or null for a stable build. This
+    /// survives manual installs, unlike the tag recorded by the updater.
+    /// </summary>
+    private static readonly string? CurrentPrerelease = ReadCurrentPrerelease();
+
+    /// <summary>Version for UI text, including this build's prerelease suffix.</summary>
+    public static string CurrentVersionText => CurrentPrerelease == null
+        ? CurrentVersion.ToString(3)
+        : $"{CurrentVersion.ToString(3)}-{CurrentPrerelease}";
+
+    private static string? ReadCurrentPrerelease()
+    {
+        string? informational = Assembly.GetExecutingAssembly()
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (string.IsNullOrEmpty(informational))
+            return null;
+
+        int plus = informational.IndexOf('+');
+        if (plus >= 0) informational = informational[..plus];
+
+        int dash = informational.IndexOf('-');
+        return dash >= 0 && dash + 1 < informational.Length
+            ? informational[(dash + 1)..]
+            : null;
+    }
+
     /// <summary>Scratch folder under %TEMP% for the downloaded zip and staged files.</summary>
     public static string TempDir => Path.Combine(Path.GetTempPath(), "MultiAIUpdate");
 
     private static readonly HttpClient Http = CreateHttpClient();
+
+    /// <summary>
+    /// Human-readable reason the last check could not complete (offline, rate
+    /// limited, bad response), or null when the check succeeded (including
+    /// "already up to date"). The settings dialog uses this to avoid claiming
+    /// "up to date" after a failed check.
+    /// </summary>
+    public static string? LastCheckError { get; private set; }
 
     private static HttpClient CreateHttpClient()
     {
@@ -47,68 +92,196 @@ public static class UpdateManager
     }
 
     /// <summary>
-    /// Asks GitHub for the latest release. Returns null when offline, rate
-    /// limited, malformed, already up to date, or when the release has no
-    /// portable zip we can apply.
+    /// Asks GitHub for the latest release on the configured channel. Returns
+    /// null when offline, rate limited, malformed, already up to date, or when
+    /// the release has no portable zip we can apply.
     /// </summary>
-    public static async Task<UpdateInfo?> CheckForUpdateAsync(CancellationToken ct = default)
+    public static Task<UpdateInfo?> CheckForUpdateAsync(CancellationToken ct = default) =>
+        CheckForUpdateAsync(AppSettings.Current.UpdateChannel, ct);
+
+    /// <summary>Checks a specific channel: "stable" (releases/latest) or "prerelease" (all releases).</summary>
+    public static async Task<UpdateInfo?> CheckForUpdateAsync(string channel, CancellationToken ct = default)
     {
+        LastCheckError = null;
         try
         {
-            using var response = await Http.GetAsync(
-                $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest", ct);
-            if (!response.IsSuccessStatusCode)
-            {
-                App.Log($"Update check: GitHub returned {(int)response.StatusCode}");
-                return null;
-            }
-
-            await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            using var json = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-
-            if (!json.RootElement.TryGetProperty("tag_name", out var tagElement) ||
-                !TryParseVersion(tagElement.GetString(), out var latest))
-            {
-                App.Log("Update check: no usable tag_name in latest release");
-                return null;
-            }
-
-            if (latest <= CurrentVersion)
-            {
-                App.Log($"Update check: up to date (current v{CurrentVersion.ToString(3)}, latest v{latest.ToString(3)})");
-                return null;
-            }
-
-            var asset = FindZipAsset(json.RootElement);
-            if (asset == null)
-            {
-                App.Log($"Update check: release v{latest.ToString(3)} has no portable zip asset");
-                return null;
-            }
-
-            App.Log($"Update check: v{latest.ToString(3)} available (current v{CurrentVersion.ToString(3)})");
-            return new UpdateInfo
-            {
-                Version = latest,
-                ReleaseName = json.RootElement.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
-                    ? name.GetString() ?? ""
-                    : $"Version {latest.ToString(3)}",
-                Notes = json.RootElement.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String
-                    ? body.GetString() ?? ""
-                    : "",
-                ReleaseUrl = json.RootElement.TryGetProperty("html_url", out var url)
-                    ? url.GetString() ?? ""
-                    : $"https://github.com/{RepoOwner}/{RepoName}/releases",
-                AssetUrl = asset.Value.url,
-                AssetSizeBytes = asset.Value.size,
-            };
+            return string.Equals(channel, "prerelease", StringComparison.OrdinalIgnoreCase)
+                ? await CheckPrereleaseAsync(ct)
+                : await CheckStableAsync(ct);
         }
         catch (Exception ex)
         {
             App.Log($"Update check failed: {ex.Message}");
+            LastCheckError = ex.Message;
             return null;
         }
     }
+
+    private static async Task<UpdateInfo?> CheckStableAsync(CancellationToken ct)
+    {
+        using var response = await Http.GetAsync(
+            $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest", ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            LastCheckError = $"GitHub returned {(int)response.StatusCode}.";
+            App.Log($"Update check: GitHub returned {(int)response.StatusCode}");
+            return null;
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var json = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+
+        string tag = json.RootElement.TryGetProperty("tag_name", out var tagElement)
+            ? tagElement.GetString() ?? ""
+            : "";
+        if (!TryParseTag(tag, out var latest, out string? prerelease))
+        {
+            LastCheckError = "Unexpected response from GitHub.";
+            App.Log("Update check: no usable tag_name in latest release");
+            return null;
+        }
+
+        if (!IsNewerThanInstalled(latest, prerelease))
+        {
+            App.Log($"Update check: up to date (current v{CurrentVersion.ToString(3)}, latest {tag})");
+            return null;
+        }
+
+        var asset = FindZipAsset(json.RootElement);
+        if (asset == null)
+        {
+            LastCheckError = "The newer release has no portable Windows build yet.";
+            App.Log($"Update check: release {tag} has no portable zip asset");
+            return null;
+        }
+
+        App.Log($"Update check: {tag} available (current v{CurrentVersion.ToString(3)})");
+        return BuildInfo(json.RootElement, latest, tag, asset.Value);
+    }
+
+    /// <summary>
+    /// Newest release on the prerelease channel: walks the recent releases
+    /// (GitHub returns them newest first, drafts excluded) and takes the first
+    /// that is newer than this build and not the tag we last installed.
+    /// </summary>
+    private static async Task<UpdateInfo?> CheckPrereleaseAsync(CancellationToken ct)
+    {
+        using var response = await Http.GetAsync(
+            $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=15", ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            LastCheckError = $"GitHub returned {(int)response.StatusCode}.";
+            App.Log($"Update check: GitHub returned {(int)response.StatusCode}");
+            return null;
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var json = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+        if (json.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            LastCheckError = "Unexpected response from GitHub.";
+            return null;
+        }
+
+        foreach (var release in json.RootElement.EnumerateArray())
+        {
+            if (release.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True)
+                continue;
+
+            string tag = release.TryGetProperty("tag_name", out var tagElement)
+                ? tagElement.GetString() ?? ""
+                : "";
+            if (!TryParseTag(tag, out var version, out string? prerelease))
+                continue;
+
+            // Semver comparison against the installed build (including its own
+            // prerelease suffix from the assembly informational version):
+            // stable > its own prereleases, so an rc of the current version is
+            // never offered as an "update" to the stable release (and older
+            // rcs are skipped). The exact installed tag compares equal.
+            if (!IsNewerThanInstalled(version, prerelease))
+                continue;
+
+            var asset = FindZipAsset(release);
+            if (asset == null)
+                continue;
+
+            App.Log($"Update check: prerelease {tag} available");
+            return BuildInfo(release, version, tag, asset.Value);
+        }
+
+        App.Log("Update check: no newer prerelease found");
+        return null;
+    }
+
+    /// <summary>
+    /// True when the release (core version + optional prerelease suffix) is
+    /// newer than this build, using SemVer ordering for the suffix. The
+    /// installed prerelease comes from this assembly's informational version,
+    /// so a stale updater tag cannot hide or invent an update.
+    /// </summary>
+    private static bool IsNewerThanInstalled(Version core, string? prerelease) =>
+        CompareVersions(core, prerelease, CurrentVersion, CurrentPrerelease) > 0;
+
+    /// <summary>
+    /// Release tags carry three components, while the assembly version carries
+    /// four (0.0.8.0). Normalizing both to three components makes them
+    /// comparable and lets the prerelease suffix decide same-core ordering.
+    /// </summary>
+    private static Version NormalizeCore(Version version) =>
+        new(version.Major, version.Minor, Math.Max(version.Build, 0));
+
+    private static int CompareVersions(Version a, string? preA, Version b, string? preB)
+    {
+        int core = NormalizeCore(a).CompareTo(NormalizeCore(b));
+        if (core != 0) return core;
+
+        // Same core: a release (no suffix) sorts after any of its prereleases.
+        if (preA == null && preB == null) return 0;
+        if (preA == null) return 1;
+        if (preB == null) return -1;
+        return ComparePrerelease(preA, preB);
+    }
+
+    /// <summary>SemVer prerelease ordering: numeric identifiers sort first and numerically.</summary>
+    private static int ComparePrerelease(string a, string b)
+    {
+        string[] left = a.Split('.');
+        string[] right = b.Split('.');
+        int count = Math.Max(left.Length, right.Length);
+        for (int i = 0; i < count; i++)
+        {
+            if (i >= left.Length) return -1;
+            if (i >= right.Length) return 1;
+
+            bool leftNumeric = long.TryParse(left[i], out long leftValue);
+            bool rightNumeric = long.TryParse(right[i], out long rightValue);
+            int cmp = leftNumeric && rightNumeric ? leftValue.CompareTo(rightValue)
+                : leftNumeric ? -1
+                : rightNumeric ? 1
+                : string.Compare(left[i], right[i], StringComparison.OrdinalIgnoreCase);
+            if (cmp != 0) return cmp;
+        }
+        return 0;
+    }
+
+    private static UpdateInfo BuildInfo(JsonElement release, Version version, string tag,
+        (string url, long size) asset) => new()
+    {
+        Version = version,
+        TagName = tag,
+        ReleaseName = release.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
+            ? name.GetString() ?? ""
+            : $"Version {tag.TrimStart('v', 'V')}",
+        Notes = release.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String
+            ? body.GetString() ?? ""
+            : "",
+        ReleaseUrl = release.TryGetProperty("html_url", out var url)
+            ? url.GetString() ?? ""
+            : $"https://github.com/{RepoOwner}/{RepoName}/releases",
+        AssetUrl = asset.url,
+        AssetSizeBytes = asset.size,
+    };
 
     /// <summary>
     /// Picks the portable zip from the release assets; prefers the win-x64 zip
@@ -137,15 +310,24 @@ public static class UpdateManager
         return fallback;
     }
 
-    private static bool TryParseVersion(string? tag, out Version version)
+    /// <summary>
+    /// Splits a release tag into its core version and optional prerelease
+    /// suffix. Tags look like v0.0.5 or v0.0.5-beta.1.
+    /// </summary>
+    private static bool TryParseTag(string? tag, out Version core, out string? prerelease)
     {
-        version = new Version();
+        core = new Version();
+        prerelease = null;
         if (string.IsNullOrWhiteSpace(tag))
             return false;
 
-        // Tags look like v0.0.5; tolerate build suffixes like v0.0.5-beta.1.
-        string core = tag.Trim().TrimStart('v', 'V').Split('-')[0];
-        return Version.TryParse(core, out version!);
+        string trimmed = tag.Trim().TrimStart('v', 'V');
+        int dash = trimmed.IndexOf('-');
+        string corePart = dash >= 0 ? trimmed[..dash] : trimmed;
+        if (dash >= 0 && dash + 1 < trimmed.Length)
+            prerelease = trimmed[(dash + 1)..];
+
+        return Version.TryParse(corePart, out core!);
     }
 
     /// <summary>

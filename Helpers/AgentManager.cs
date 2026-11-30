@@ -43,10 +43,7 @@ public static class AgentManager
 
     static AgentManager()
     {
-        ConfigPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MultiAI",
-            "agents.json");
+        ConfigPath = Path.Combine(AppSettings.ConfigDirectory, "agents.json");
     }
 
     /// <summary>
@@ -154,6 +151,8 @@ public static class AgentManager
     /// </summary>
     public static void Save()
     {
+        if (AppSettings.SuppressConfigWrites) return;
+
         try
         {
             var dir = Path.GetDirectoryName(ConfigPath);

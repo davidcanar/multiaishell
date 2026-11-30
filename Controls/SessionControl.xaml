@@ -7,8 +7,9 @@
              mc:Ignorable="d"
              d:DesignHeight="400" d:DesignWidth="600"
              MinHeight="200"
-             BorderBrush="#555" BorderThickness="1"
-             Background="#1e1e1e"
+             BorderBrush="{DynamicResource ControlBorder}"
+             BorderThickness="1"
+             Background="{DynamicResource WindowBackground}"
              SnapsToDevicePixels="True"
              UseLayoutRounding="True">
 
@@ -21,12 +22,31 @@
         </Grid.RowDefinitions>
 
         <!-- Combined Header / Path / Buttons Row -->
-        <Border Grid.Row="0" Background="#2d2d2d" Padding="4" CornerRadius="2">
+        <Border x:Name="HeaderBorder"
+                Grid.Row="0"
+                Background="{DynamicResource PanelBackground}"
+                BorderThickness="1"
+                BorderBrush="Transparent"
+                Padding="4"
+                CornerRadius="2"
+                ClipToBounds="True"
+                AllowDrop="True"
+                DragOver="SessionControl_DragOver"
+                DragLeave="SessionControl_DragLeave"
+                Drop="SessionControl_Drop"
+                PreviewMouseLeftButtonDown="Header_PreviewMouseLeftButtonDown"
+                PreviewMouseMove="Header_PreviewMouseMove"
+                MouseRightButtonUp="Header_MouseRightButtonUp"
+                ToolTipService.ShowDuration="20000">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" MinWidth="80" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <!-- The name yields space first; the folder picker keeps a
+                         usable minimum so the ✕ can never leave the tile. -->
+                    <ColumnDefinition x:Name="NameColumn" Width="*" MinWidth="50" MaxWidth="160" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition x:Name="PathColumn" Width="1.6*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -36,9 +56,18 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
+                <!-- Per-session accent color strip (transparent when unset) -->
+                <Border x:Name="AccentBar"
+                        Grid.Column="0"
+                        Width="4"
+                        CornerRadius="2"
+                        Background="Transparent"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Stretch" />
+
                 <!-- Status indicator (gray when stopped, green when running) -->
                 <Border x:Name="StatusIndicator"
-                        Grid.Column="0"
+                        Grid.Column="1"
                         Width="10" Height="10"
                         CornerRadius="5"
                         Background="#666"
@@ -46,70 +75,83 @@
                         VerticalAlignment="Center"
                         ToolTip="Stopped" />
 
-                <!-- Session label (read-only: edited via the folder dropdown's Edit option) -->
+                <!-- Session label (read-only; edited with F2 / right-click → Properties) -->
                 <TextBox x:Name="SessionNameBox"
-                         Grid.Column="1"
+                         Grid.Column="2"
                          Text="Session"
                          IsReadOnly="True"
                          Background="Transparent"
-                         Foreground="#ddd"
+                         Foreground="{DynamicResource HeaderForeground}"
                          BorderBrush="Transparent"
                          BorderThickness="0"
-                         FontSize="13"
+                         FontSize="{DynamicResource AppHeaderFontSize}"
                          FontWeight="SemiBold"
                          Padding="4,2"
                          VerticalAlignment="Center"
                          TextWrapping="NoWrap"
-                         ToolTip="Session label (edit it via the folder dropdown: right-click → Edit)" />
+                         ToolTip="Session name — F2, double-click, or right-click → Properties to rename" />
+
+                <!-- Optional tag chip -->
+                <TextBlock x:Name="TagText"
+                           Grid.Column="3"
+                           FontSize="{DynamicResource AppSmallFontSize}"
+                           FontStyle="Italic"
+                           Foreground="{DynamicResource MutedForeground}"
+                           VerticalAlignment="Center"
+                           Margin="2,0,0,0"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="80"
+                           Visibility="Collapsed" />
 
                 <!-- Saved-folder combo (select-only; "Add new entry" opens a dialog) -->
                 <ComboBox x:Name="PathBox"
-                          Grid.Column="2"
-                          FontSize="12"
+                          Grid.Column="4"
+                          MinWidth="60"
+                          FontSize="{DynamicResource AppSmallFontSize}"
                           Padding="4,2"
-                          Margin="4,0,0,0"
+                          Margin="6,0,0,0"
                           VerticalAlignment="Center"
                           VerticalContentAlignment="Center"
-                          BorderBrush="#555"
+                          BorderBrush="{DynamicResource ControlBorder}"
                           ToolTip="Select a saved folder. Right-click to remove saved folders."
                           SelectionChanged="PathBox_SelectionChanged"
                           MouseRightButtonUp="PathBox_RightClick" />
 
                 <!-- Agent selector (select-only; agents are added/edited from the header combo) -->
                 <ComboBox x:Name="AgentCombo"
-                          Grid.Column="3"
+                          Grid.Column="5"
                           Width="105"
                           Height="22"
                           Margin="4,0,4,0"
-                          FontSize="12"
-                          BorderBrush="#555"
+                          FontSize="{DynamicResource AppSmallFontSize}"
+                          BorderBrush="{DynamicResource ControlBorder}"
                           ToolTip="Select a coding agent. Add, edit or remove agents from the header combo (right-click)."
                           SelectionChanged="AgentCombo_SelectionChanged" />
 
                 <!-- Launch button -->
                 <Button x:Name="LaunchButton"
-                        Grid.Column="4"
+                        Grid.Column="6"
                         Content="▶"
                         Padding="8,3"
                         Margin="0,0,4,0"
-                        FontSize="12"
+                        FontSize="{DynamicResource AppSmallFontSize}"
                         Foreground="#fff"
-                        Background="#2d6d2d"
-                        BorderBrush="#3a8a3a"
+                        Background="{DynamicResource SuccessBackground}"
+                        BorderBrush="{DynamicResource SuccessBorder}"
                         BorderThickness="1"
                         ToolTip="Start the selected coding agent in the specified directory"
                         Click="LaunchButton_Click" />
 
                 <!-- Stop button -->
                 <Button x:Name="StopButton"
-                        Grid.Column="5"
+                        Grid.Column="7"
                         Content="■"
                         Padding="8,3"
                         Margin="0,0,4,0"
-                        FontSize="12"
+                        FontSize="{DynamicResource AppSmallFontSize}"
                         Foreground="#fff"
-                        Background="#8d2d2d"
-                        BorderBrush="#aa3a3a"
+                        Background="{DynamicResource DangerBackground}"
+                        BorderBrush="{DynamicResource DangerBorder}"
                         BorderThickness="1"
                         ToolTip="Stop the running session"
                         IsEnabled="False"
@@ -117,42 +159,42 @@
 
                 <!-- Open in Explorer button -->
                 <Button x:Name="ExplorerButton"
-                        Grid.Column="6"
+                        Grid.Column="8"
                         Content="📂"
                         Padding="8,3"
                         Margin="0,0,4,0"
-                        FontSize="12"
-                        Foreground="#ccc"
-                        Background="#3d3d3d"
-                        BorderBrush="#555"
+                        FontSize="{DynamicResource AppSmallFontSize}"
+                        Foreground="{DynamicResource ControlForeground}"
+                        Background="{DynamicResource ControlBackground}"
+                        BorderBrush="{DynamicResource ControlBorder}"
                         BorderThickness="1"
                         ToolTip="Open the working directory in Windows Explorer"
                         Click="ExplorerButton_Click" />
 
-                <!-- Detach button (pop out embedded console to separate window) -->
+                <!-- Open a terminal in the folder (uses the default shell setting) -->
                 <Button x:Name="TerminalButton"
-                        Grid.Column="7"
+                        Grid.Column="9"
                         Content="🖥️"
                         Padding="8,3"
                         Margin="0,0,4,0"
-                        FontSize="12"
-                        Foreground="#ccc"
-                        Background="#3d3d3d"
-                        BorderBrush="#555"
+                        FontSize="{DynamicResource AppSmallFontSize}"
+                        Foreground="{DynamicResource ControlForeground}"
+                        Background="{DynamicResource ControlBackground}"
+                        BorderBrush="{DynamicResource ControlBorder}"
                         BorderThickness="1"
-                        ToolTip="Open a terminal window in the working directory"
+                        ToolTip="Open a terminal window in the working directory (uses Settings → default shell)"
                         Click="TerminalButton_Click" />
 
                 <!-- Detach button (pop out embedded console to separate window) -->
                 <Button x:Name="DetachButton"
-                        Grid.Column="8"
+                        Grid.Column="10"
                         Content="🔗"
                         Padding="8,3"
-                        Margin="0,0,0,0"
-                        FontSize="12"
-                        Foreground="#ccc"
-                        Background="#3d3d3d"
-                        BorderBrush="#555"
+                        Margin="0,0,4,0"
+                        FontSize="{DynamicResource AppSmallFontSize}"
+                        Foreground="{DynamicResource ControlForeground}"
+                        Background="{DynamicResource ControlBackground}"
+                        BorderBrush="{DynamicResource ControlBorder}"
                         BorderThickness="1"
                         ToolTip="Pop out the console to a separate window"
                         IsEnabled="False"
@@ -160,16 +202,16 @@
 
                 <!-- Close session button (stops the session and removes it from the grid) -->
                 <Button x:Name="CloseSessionButton"
-                        Grid.Column="9"
+                        Grid.Column="11"
                         Content="✕"
                         Width="24"
                         Padding="4,2"
                         Margin="4,0,0,0"
-                        FontSize="12"
+                        FontSize="{DynamicResource AppSmallFontSize}"
                         FontWeight="Bold"
                         Foreground="#fff"
-                        Background="#8d2d2d"
-                        BorderBrush="#aa3a3a"
+                        Background="{DynamicResource DangerBackground}"
+                        BorderBrush="{DynamicResource DangerBorder}"
                         BorderThickness="1"
                         ToolTip="Close this session (stops it and removes the cell)"
                         Click="CloseSessionButton_Click" />

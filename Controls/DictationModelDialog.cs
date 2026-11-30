@@ -14,12 +14,12 @@ namespace MultiAI.Controls;
 /// </summary>
 public static class DictationModelDialog
 {
-    private static readonly Brush CardBackground = new SolidColorBrush(Color.FromRgb(0x2d, 0x2d, 0x2d));
-    private static readonly Brush CardSelectedBorder = new SolidColorBrush(Color.FromRgb(0x4e, 0xc9, 0xb0));
-    private static readonly Brush CardBorder = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55));
-    private static readonly Brush TextForeground = new SolidColorBrush(Color.FromRgb(0xe0, 0xe0, 0xe0));
-    private static readonly Brush MutedForeground = new SolidColorBrush(Color.FromRgb(0xaa, 0xaa, 0xaa));
-    private static readonly Brush AccentBackground = new SolidColorBrush(Color.FromRgb(0x2d, 0x6d, 0x5d));
+    private static Brush CardBackground => ThemeService.Brush("ControlBackground");
+    private static Brush CardSelectedBorder => ThemeService.Brush("AccentForeground");
+    private static Brush CardBorder => ThemeService.Brush("ControlBorder");
+    private static Brush TextForeground => ThemeService.Brush("ControlForeground");
+    private static Brush MutedForeground => ThemeService.Brush("MutedForeground");
+    private static Brush AccentBackground => ThemeService.Brush("AccentBackground");
 
     /// <summary>Returns the chosen model, or null when cancelled.</summary>
     public static DictationModel? Show(Window owner, bool switchMode)
@@ -32,7 +32,10 @@ public static class DictationModelDialog
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ResizeMode = ResizeMode.NoResize,
-            Background = new SolidColorBrush(Color.FromRgb(0x1e, 0x1e, 0x1e))
+            Background = ThemeService.Brush("WindowBackground"),
+            Foreground = ThemeService.Brush("ControlForeground"),
+            FontFamily = new FontFamily(AppSettings.Current.UiFontFamily),
+            FontSize = AppSettings.Current.UiFontSize
         };
 
         var panel = new StackPanel { Margin = new Thickness(16) };
@@ -119,7 +122,7 @@ public static class DictationModelDialog
         var cancelButton = new Button
         {
             Content = "Cancel",
-            Background = new SolidColorBrush(Color.FromRgb(0x3d, 0x3d, 0x3d)),
+            Background = ThemeService.Brush("ControlBackground"),
             Foreground = TextForeground,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(10, 6, 10, 6),
