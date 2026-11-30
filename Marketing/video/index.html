@@ -1,0 +1,374 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MultiAI Shell — 60s</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+
+  <div class="bg-base"></div>
+  <div class="aurora a1" id="au1"></div>
+  <div class="aurora a2" id="au2"></div>
+  <div class="aurora a3" id="au3"></div>
+  <div class="grid-bg" id="gridbg"></div>
+  <div class="grid-fine" id="gridfine"></div>
+  <div class="floor" id="floor"></div>
+  <div class="toplight" id="toplight"></div>
+  <div class="beam b1"></div>
+  <div class="beam b2"></div>
+
+  <div class="shard sA" id="shA">
+    <div class="sbar"><i></i><i></i><i></i></div>
+    <div class="sbody">
+      <div class="sline teal" style="width:58%"></div>
+      <div class="sline" style="width:86%"></div>
+      <div class="sline" style="width:72%"></div>
+      <div class="sline blue" style="width:44%"></div>
+      <div class="sline" style="width:64%"></div>
+    </div>
+  </div>
+  <div class="shard sB" id="shB">
+    <div class="sbar"><i></i><i></i><i></i></div>
+    <div class="sbody">
+      <div class="sline blue" style="width:64%"></div>
+      <div class="sline" style="width:80%"></div>
+      <div class="sline teal" style="width:48%"></div>
+      <div class="sline" style="width:74%"></div>
+    </div>
+  </div>
+  <div class="shard sC" id="shC">
+    <div class="sbar"><i></i><i></i><i></i></div>
+    <div class="sbody">
+      <div class="sline teal" style="width:36%"></div>
+      <div class="sline" style="width:88%"></div>
+      <div class="sline" style="width:62%"></div>
+      <div class="sline blue" style="width:70%"></div>
+    </div>
+  </div>
+  <div class="shard sD" id="shD">
+    <div class="sbar"><i></i><i></i><i></i></div>
+    <div class="sbody">
+      <div class="sline" style="width:72%"></div>
+      <div class="sline teal" style="width:52%"></div>
+      <div class="sline" style="width:84%"></div>
+    </div>
+  </div>
+
+  <div id="particles"></div>
+
+  <!-- ============================== SCENE 1 ============================== -->
+  <div class="scene" id="s1">
+    <div class="cam">
+      <div class="ghost g1"><div class="gh"><i></i><u></u></div><div class="gl t" style="width:60%"></div><div class="gl" style="width:82%"></div><div class="gl" style="width:70%"></div></div>
+      <div class="ghost g2"><div class="gh"><i></i><u></u></div><div class="gl t" style="width:52%"></div><div class="gl" style="width:76%"></div><div class="gl" style="width:64%"></div></div>
+      <div class="ghost g3"><div class="gh"><i></i><u></u></div><div class="gl t" style="width:66%"></div><div class="gl" style="width:80%"></div><div class="gl" style="width:58%"></div></div>
+      <div class="ghost g4"><div class="gh"><i></i><u></u></div><div class="gl t" style="width:46%"></div><div class="gl" style="width:74%"></div><div class="gl" style="width:66%"></div></div>
+
+      <div class="s1-halo" id="s1-halo"></div>
+      <div class="s1-ring" id="s1-ring"></div>
+      <div class="s1-ring r2" id="s1-ring2"></div>
+      <div class="s1-logo" id="s1-logo"><img src="assets/logo.png" alt=""></div>
+
+      <div class="s1-copy">
+        <div class="kicker" id="s1-kicker">MultiAI Shell</div>
+        <div class="h1"><div class="mask s1-line1" id="s1-line1"><span>ONE WINDOW.</span></div></div>
+        <div class="h1"><div class="mask s1-line2" id="s1-line2"><span class="grad">EVERY AGENT.</span></div></div>
+        <div class="s1-sub" id="s1-sub">Run every AI coding agent in one command center.</div>
+      </div>
+
+      <div class="scroll-dot"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <!-- ============================== SCENE 2 ============================== -->
+  <div class="scene" id="s2">
+    <div class="cam">
+      <div class="accent-line s2-accent" id="s2-accent"></div>
+      <div class="win-glow" id="s2-glow" style="left:820px;top:230px"></div>
+      <div class="win3d" style="position:absolute;inset:0;perspective:2200px">
+        <div class="win" id="s2-win"></div>
+      </div>
+
+      <div class="split-copy s2-copy" id="s2-copy">
+        <div class="kicker" id="s2-kicker">The grid</div>
+        <div class="h1"><div class="mask s2-line1" id="s2-line1"><span>RUN THEM</span></div></div>
+        <div class="h1"><div class="mask s2-line2" id="s2-line2"><span class="grad">SIDE BY</span></div></div>
+        <div class="h1"><div class="mask s2-line3" id="s2-line3"><span class="grad">SIDE.</span></div></div>
+        <div class="sub" id="s2-sub">opencode, Claude, pi — or any CLI agent you trust.<br>Each session gets its own folder, shell and console.</div>
+        <div class="chiprow s2-chips" id="s2-chips">
+          <div class="chip"><span class="dot"></span>1 × 1 → 10 × 10</div>
+          <div class="chip"><span data-icon="plus"></span>New Window</div>
+          <div class="chip blue"><span data-icon="keyboard"></span>Ctrl + Shift + N</div>
+        </div>
+      </div>
+
+      <div class="badge" id="s2-badge" style="left:50%;top:38px;transform:translateX(-50%)"><span class="dot"></span>Up to 100 sessions · one window</div>
+    </div>
+  </div>
+
+  <!-- ============================== SCENE 3 ============================== -->
+  <div class="scene" id="s3">
+    <div class="cam">
+      <div class="win-glow" id="s3-glow" style="left:860px;top:230px"></div>
+      <div class="win3d" style="position:absolute;inset:0;perspective:2200px">
+        <div class="win" id="s3-win"></div>
+      </div>
+
+      <div class="split-copy s3-copy" id="s3-copy">
+        <div class="kicker" id="s3-kicker">Tiles / Tabs</div>
+        <div class="h1"><div class="mask s3-line1" id="s3-line1"><span>OR ONE.</span></div></div>
+        <div class="h1"><div class="mask s3-line2" id="s3-line2"><span class="grad">FULL SCREEN.</span></div></div>
+        <div class="sub" id="s3-sub">Flip the toggle. The grid becomes tabs, one console takes the stage, and every session keeps running.</div>
+        <div class="chiprow" id="s3-chips" style="margin-top:24px">
+          <div class="chip"><span data-icon="tabs"></span>Tiles ⇄ Tabs</div>
+          <div class="chip blue"><span data-icon="keyboard"></span>Alt + ← →</div>
+        </div>
+      </div>
+
+      <div class="callout" id="s3-callout" style="left:1310px;top:760px"><span class="dot"></span>Sessions never stop running</div>
+    </div>
+  </div>
+
+  <!-- ============================== SCENE 4 ============================== -->
+  <div class="scene" id="s4">
+    <div class="cam">
+      <div class="win3d" style="position:absolute;inset:0;perspective:2400px;opacity:.26">
+        <div class="win" id="s4-win"></div>
+      </div>
+      <div style="position:absolute;inset:0;background:linear-gradient(100deg,rgba(4,7,12,.92) 0%,rgba(4,7,12,.72) 34%,rgba(4,7,12,.34) 62%,rgba(4,7,12,.68) 100%)"></div>
+
+      <div class="s4-glow" id="s4-glow" style="left:940px;top:120px"></div>
+
+      <div class="accent-line" style="left:100px;top:300px;height:390px"></div>
+      <div class="split-copy s4-copy" id="s4-copy">
+        <div class="kicker" id="s4-kicker">Session control</div>
+        <div class="h1"><div class="mask" id="s4-line1"><span>MAKE IT</span></div><div class="mask" id="s4-line2"><span class="grad">YOURS.</span></div></div>
+        <div class="sub" id="s4-sub">A name and folder. An accent color. A tag, a note, a pin — every session, unmistakably individual.</div>
+        <div class="chiprow" id="s4-chips" style="margin-top:24px">
+          <div class="chip"><span data-icon="copy"></span>Duplicate</div>
+          <div class="chip"><span data-icon="pin"></span>Pin</div>
+          <div class="chip blue"><span data-icon="folder"></span>Drag &amp; drop a folder</div>
+        </div>
+      </div>
+
+      <div class="dlg" id="s4-dialog" style="left:940px;top:138px">
+        <div class="dlg-bar"><span>Session properties</span><div class="wctl"><i>—</i><i>□</i><i class="x">✕</i></div></div>
+        <div class="dlg-body">
+          <div class="frow"><div class="flabel">Name</div><div class="finput">frontend</div></div>
+          <div class="frow"><div class="flabel">Folder</div><div class="finput" id="s4-folder"><span data-icon="folder"></span>Frontend<span class="sub2">· D:\acme\web</span><span class="chev">▾</span></div></div>
+          <div class="frow"><div class="flabel">Agent</div><div class="finput"><span data-icon="terminal"></span>claude<span class="chev">▾</span></div></div>
+          <div class="frow"><div class="flabel">Tag</div><div class="finput"><span class="tagbox" id="s4-tag">ui</span><span class="sub2">shown on the tile chip</span></div></div>
+          <div class="frow"><div class="flabel">Accent</div><div class="finput"><div class="swatches" id="s4-swatches">
+            <div class="swatch" style="background:#4ec9b0" data-c="#4ec9b0"><span class="ring"></span></div>
+            <div class="swatch" style="background:#4b8fd6" data-c="#4b8fd6"><span class="ring"></span></div>
+            <div class="swatch" style="background:#9b7bf0" data-c="#9b7bf0"><span class="ring"></span></div>
+            <div class="swatch" style="background:#e5c07b" data-c="#e5c07b"><span class="ring"></span></div>
+            <div class="swatch" style="background:#ef7f6a" data-c="#ef7f6a"><span class="ring"></span></div>
+            <div class="swatch" style="background:#e57bb4" data-c="#e57bb4"><span class="ring"></span></div>
+          </div></div></div>
+          <div class="frow"><div class="flabel">Pin</div><div class="finput"><div class="star" id="s4-star"><span data-icon="star"></span></div><span class="sub2">Keep this session when removing closed ones</span></div></div>
+          <div class="frow"><div class="flabel">Notes</div><div class="notearea" id="s4-notes"><span id="s4-notes-text">Rebuild the dashboard shell</span><span class="caret" style="height:14px;width:6px"></span></div></div>
+        </div>
+        <div class="dlg-foot"><div class="dbtn" id="s4-dup"><span data-icon="copy"></span>Duplicate</div><div class="dbtn">Cancel</div><div class="dbtn save">Save</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== SCENE 5 ============================== -->
+  <div class="scene" id="s5">
+    <div class="cam">
+      <div class="s5-copy" id="s5-copy">
+        <div class="kicker" id="s5-kicker">Command palette</div>
+        <div class="h1"><div class="mask s5-line" id="s5-line"><span>TOTAL <span class="grad">CONTROL.</span></span></div></div>
+      </div>
+      <div class="s5-chips" id="s5-chips">
+        <div class="chip"><span data-icon="keyboard"></span>Ctrl + K</div>
+        <div class="chip"><span data-icon="maximize"></span>Double-click</div>
+        <div class="chip blue"><span data-icon="escape"></span>Esc</div>
+      </div>
+
+      <div class="win3d" style="position:absolute;inset:0;perspective:2400px">
+        <div class="win" id="s5-win"></div>
+      </div>
+
+      <div class="focus-tag" id="s5-focustag" style="left:52%;top:158px"><span data-icon="maximize"></span>Focus mode · Ctrl + 1–9</div>
+
+      <div class="scrim" id="s5-scrim"></div>
+      <div class="palette" id="s5-palette" style="left:570px;top:238px">
+        <div class="pal-search">
+          <span data-icon="search"></span>
+          <div class="ptext"><span id="s5-typed">launch</span></div><span class="caret2"></span>
+          <span class="keycap esc">Esc</span>
+        </div>
+        <div class="pal-list" id="s5-list">
+          <div class="pal-item"><span class="pi" data-icon="play"></span><span class="grow">Launch all sessions</span><span class="hint">Ctrl + Enter</span></div>
+          <div class="pal-item"><span class="pi" data-icon="terminal"></span><span class="grow">Launch &ldquo;frontend&rdquo;</span><span class="hint">Enter</span></div>
+          <div class="pal-item"><span class="pi" data-icon="terminal"></span><span class="grow">Launch &ldquo;api&rdquo;</span><span class="hint"></span></div>
+          <div class="pal-item"><span class="pi" data-icon="grid"></span><span class="grow">Presets: 3 × 3</span><span class="hint"></span></div>
+          <div class="pal-item"><span class="pi" data-icon="tabs"></span><span class="grow">Switch to Tabs view</span><span class="hint"></span></div>
+          <div class="pal-item"><span class="pi" data-icon="stop"></span><span class="grow">Stop all sessions</span><span class="hint"></span></div>
+        </div>
+        <div class="pal-foot"><span>↑ ↓ navigate</span><span>↵ run</span><span>Esc close</span><span style="margin-left:auto">30 actions · one keystroke</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== SCENE 6 ============================== -->
+  <div class="scene" id="s6">
+    <div class="cam" id="s6-cam">
+
+      <div class="beat" id="b6a">
+        <div class="beat-copy">
+          <div class="kicker">Broadcast</div>
+          <div class="beat-title">ONE LINE. <span class="grad">EVERY AGENT.</span></div>
+          <div class="beat-sub">Ctrl + Enter sends the same command to every running session.</div>
+        </div>
+        <div id="s6-ripples"></div>
+        <div class="bcast" id="b6-bar">
+          <div class="bicon"><span data-icon="broadcast"></span></div>
+          <div class="btxt"><span style="color:#4ec9b0">❯</span> <span id="b6-text">run the tests</span><span class="caret" id="b6-caret"></span></div>
+          <div class="keyrow"><span class="keycap">Ctrl</span><span class="plus">+</span><span class="keycap">Enter</span></div>
+          <div class="send" id="b6-send"><span data-icon="broadcast"></span>SEND</div>
+        </div>
+        <div id="b6-minis"></div>
+        <div class="badge" id="b6-badge" style="left:50%;top:806px;transform:translateX(-50%)"><span class="dot"></span>Sent to 4 sessions</div>
+      </div>
+
+      <div class="beat" id="b6b">
+        <div class="beat-copy">
+          <div class="kicker">Clipboard</div>
+          <div class="beat-title">PASTE. <span class="grad">DON'T EXPLAIN.</span></div>
+          <div class="beat-sub">A screenshot on the clipboard becomes a PNG file, handed straight to the agent.</div>
+        </div>
+        <div class="paste-console" id="b6-console">
+          <div class="pc-bar"><span class="statusdot live"></span><span class="sname">api</span><span style="color:#6f7b87;font-size:11px">D:\acme\api</span><span style="margin-left:auto;color:#8a8a8a;font-size:11px">opencode</span></div>
+          <div class="pc-body">
+            <div><span class="pr">❯</span> opencode</div>
+            <div class="dim">● reading 14 files…</div>
+            <div class="dim">● matching layout tokens</div>
+            <div class="dim">● theme · dark  ·  1440 × 900</div>
+            <div id="b6-pasteline" style="opacity:0"><span class="ok">✓</span> image attached <span class="dim">→ clipboard-2026.png · 1440×900</span></div>
+            <div id="b6-pasteline2" style="opacity:0"><span class="pr">❯</span> match this layout</div>
+          </div>
+        </div>
+        <div class="dropzone" id="b6-drop" style="left:1116px;top:378px;width:412px;height:292px"></div>
+        <div class="shot" id="b6-shot">
+          <div class="shotbar"><i></i><i></i><i></i><span style="margin-left:6px;color:rgba(220,240,250,.55);font:500 9px/1 'Segoe UI'">screenshot</span></div>
+          <div class="shotbody">
+            <div style="font:600 12px/1 'Segoe UI';color:rgba(210,235,245,.75)">Dashboard</div>
+            <div class="chart"><i style="height:38%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:86%"></i><i style="height:70%"></i><i style="height:96%"></i></div>
+            <div class="code"><u style="width:92%"></u><u></u><u style="width:70%"></u><u></u><u style="width:84%"></u></div>
+          </div>
+        </div>
+        <div class="keyrow" id="b6-keys" style="position:absolute;left:50%;top:868px;transform:translateX(-50%)"><span class="keycap">Ctrl</span><span class="plus">+</span><span class="keycap">V</span><span style="margin-left:12px;color:#7e94a8;font:400 14px/1 'Segoe UI'">paste anywhere in the console</span></div>
+      </div>
+
+      <div class="beat" id="b6c">
+        <div class="beat-copy">
+          <div class="kicker">Dictation</div>
+          <div class="beat-title">HANDS FREE. <span class="grad">FULLY OFFLINE.</span></div>
+          <div class="beat-sub">Talk into any console. Parakeet TDT runs on this machine — no cloud, no keys.</div>
+        </div>
+        <div class="mic-ring" id="b6-ring"></div>
+        <div class="mic-orb" id="b6-mic"><span data-icon="mic" data-size="58"></span></div>
+        <div class="wave" id="b6-wave"></div>
+        <div class="transcript" id="b6-transcript">
+          <span class="q">“</span><span id="b6-words">refactor the auth flow, then run the tests</span><span class="q" id="b6-q2">”</span>
+          <span class="offline"><span data-icon="lock" data-size="13"></span>100% offline</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================== SCENE 7 ============================== -->
+  <div class="scene" id="s7">
+    <div class="cam">
+      <div class="accent-line" style="left:100px;top:300px;height:400px"></div>
+      <div class="s7-copy" id="s7-copy">
+        <div class="kicker" id="s7-kicker">The platform</div>
+        <div class="h1"><div class="mask" id="s7-line1"><span>FITS THE WAY</span></div><div class="mask" id="s7-line2"><span class="grad">YOU WORK.</span></div></div>
+        <div class="sub" id="s7-sub">Windows 10 &amp; 11 · .NET 10 · MIT licensed.<br>No cloud account, no lock-in.</div>
+        <div class="chiprow" id="s7-chips" style="margin-top:26px">
+          <div class="chip"><span data-icon="windows"></span>Windows 10 / 11</div>
+          <div class="chip blue"><span data-icon="box"></span>Open source · MIT</div>
+        </div>
+      </div>
+
+      <div class="s7-rows" id="s7-rows">
+        <div class="frowcard" id="s7-r1">
+          <div class="ficon"><span data-icon="terminal" data-size="26"></span></div>
+          <div><div class="ftitle">Any shell you like</div><div class="fdesc">cmd, PowerShell or WSL — chosen per session, launched through the classic console host.</div></div>
+          <div class="fvisual"><span class="shellpill on" id="sh-cmd">cmd</span><span class="shellpill" id="sh-ps">PowerShell</span><span class="shellpill" id="sh-wsl">WSL</span></div>
+        </div>
+
+        <div class="frowcard blue" id="s7-r2">
+          <div class="ficon"><span data-icon="palette" data-size="26"></span></div>
+          <div><div class="ftitle">Three themes. Your fonts.</div><div class="fdesc">Dark, Light and Midnight, with a global UI font and console font.</div></div>
+          <div class="fvisual">
+            <div class="theme-card" id="th-dark"><div class="tt" style="background:#2f2f2f"></div><div class="tb" style="background:#1b1b1b"><i style="background:#4ec9b0;width:56%"></i><i style="background:#cfcfcf;width:80%"></i><i style="background:#8a8a8a;width:64%"></i></div></div>
+            <div class="theme-card" id="th-light"><div class="tt" style="background:#e4e4e4"></div><div class="tb" style="background:#f5f5f5"><i style="background:#167a63;width:56%"></i><i style="background:#5a5a5a;width:80%"></i><i style="background:#9a9a9a;width:64%"></i></div></div>
+            <div class="theme-card" id="th-mid"><div class="tt" style="background:#1f2b3d"></div><div class="tb" style="background:#12161f"><i style="background:#5ad1c0;width:56%"></i><i style="background:#c9d6e8;width:80%"></i><i style="background:#6d8298;width:64%"></i></div></div>
+          </div>
+        </div>
+
+        <div class="frowcard violet" id="s7-r3">
+          <div class="ficon"><span data-icon="box" data-size="26"></span></div>
+          <div><div class="ftitle">Portable configuration</div><div class="fdesc">Settings, layouts, saved folders and agents in one folder. Zip it, move it, import it.</div></div>
+          <div class="fvisual"><span class="shellpill on" style="font-family:'Segoe UI'">config\</span><span class="shellpill" style="font-family:'Segoe UI'">.zip → any PC</span></div>
+        </div>
+
+        <div class="frowcard gold" id="s7-r4">
+          <div class="ficon"><span data-icon="update" data-size="26"></span></div>
+          <div><div class="ftitle">Updates itself</div><div class="fdesc">Checks GitHub on startup, shows the release notes, swaps in place and restarts.</div></div>
+          <div class="fvisual">
+            <div class="ringwrap"><svg width="62" height="62"><circle cx="31" cy="31" r="26" stroke="rgba(229,192,123,.16)" stroke-width="4" fill="none"/><circle id="s7-ring" cx="31" cy="31" r="26" stroke="#e5c07b" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4"/></svg><div class="pct" id="s7-pct">0%</div></div>
+            <span style="color:#9fb0c0;font:500 12px/1 'Segoe UI'">v0.0.8 → latest</span>
+          </div>
+        </div>
+
+        <div class="frowcard" id="s7-r5">
+          <div class="ficon"><span data-icon="restore" data-size="26"></span></div>
+          <div><div class="ftitle">Saved and restored</div><div class="fdesc">Grid, names, folders, agents, tags, notes, colors, pins — back exactly as you left them.</div></div>
+          <div class="fvisual"><span class="shellpill on">Auto-save</span><span class="shellpill">Restore on launch</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== SCENE 8 ============================== -->
+  <div class="scene" id="s8">
+    <div class="cam">
+      <div class="s8-glow" id="s8-glow"></div>
+      <div class="outro-grid" id="outro-grid"></div>
+
+      <div class="s8-lockup" id="s8-lockup"><img src="assets/logo.png" alt=""><div class="wm">Multi<b>AI</b> Shell</div></div>
+      <div class="kicker s8-kicker" id="s8-kicker">One window. Every agent.</div>
+      <div class="s8-head"><div class="h1">
+        <div class="mask" id="s8-line1"><span>SUPERVISE YOUR</span></div>
+        <div class="mask" id="s8-line2"><span class="grad">AI WORKFORCE.</span></div>
+      </div></div>
+      <div class="s8-beautiful h1" id="s8-beautiful"><span class="grad">BEAUTIFULLY.</span></div>
+      <div class="s8-sub" id="s8-sub">Everything your agents need. Nothing in their way.</div>
+
+      <div class="s8-cta" id="s8-cta">
+        <div class="cta-btn" id="s8-btn"><span data-icon="download"></span>Download for Windows</div>
+        <div class="cta-url">github.com/davidcanar/multiaishell</div>
+        <div class="cta-meta">Free · open source · MIT</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <div id="flash"></div>
+  <div id="tbar"></div>
+  <div id="endfade" style="position:absolute;inset:0;background:#000;opacity:1;pointer-events:none"></div>
+</div>
+<script src="app.js" charset="utf-8"></script>
+</body>
+</html>
+
+

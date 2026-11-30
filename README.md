@@ -4,6 +4,14 @@ A Windows desktop tool for running multiple AI coding-agent console sessions sid
 
 MultiAI Shell launches CLI coding agents (`opencode`, `claude`, `pi`, or any custom command) inside embedded console windows, one project directory per session, so you can supervise several agent sessions at once without juggling terminal windows.
 
+![MultiAI Shell — One Window. Every Agent.](Marketing/poster.png)
+
+### One Window. Every Agent. — the 60-second spot
+
+![MultiAI Shell — One Window. Every Agent. (60-second spot, 1080p)](https://github.com/davidcanar/multiaishell/releases/download/v0.0.8/MultiAI-Shell-60s.webm)
+
+*The poster, the video and everything needed to rebuild them live in [`Marketing/`](Marketing/).*
+
 ## Screenshots
 
 ### Tile view

@@ -1,0 +1,11 @@
+One window. Every agent.
+
+MultiAI Shell runs opencode, Claude, or any command-line AI agent side by side, in a grid you can shape from one tile to a hundred. Or flip to tabs, and give a single session the whole stage.
+
+Every session gets its own folder, accent color, tag, and notes. Pin the ones that matter. Double-click for focus mode. And press Control K to summon every action from a single command palette.
+
+Broadcast a command to every agent at once. Paste a screenshot straight into the console. Or dictate, hands free, with speech recognition that runs entirely offline.
+
+Cmd, PowerShell or WSL. Three themes. Portable configuration. Automatic updates. Your entire workspace, saved and restored the moment you return.
+
+MultiAI Shell. Supervise your AI workforce, beautifully.
