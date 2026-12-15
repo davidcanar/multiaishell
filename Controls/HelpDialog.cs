@@ -21,7 +21,7 @@ public static class HelpDialog
         new("Sessions", new[]
         {
             new Shortcut("Ctrl+Shift+N", "New session (adds a tile or a tab)"),
-            new Shortcut("Ctrl+Enter", "Broadcast one line to every running session"),
+            new Shortcut("Ctrl+Shift+B", "Broadcast one line to every running session"),
             new Shortcut("Ctrl+1 … Ctrl+9", "Focus session N — maximize the tile, or select the tab"),
             new Shortcut("F2", "Session properties: name, tag, notes, color, pin"),
             new Shortcut("Double-click header", "Maximize / restore that session"),
@@ -49,7 +49,7 @@ public static class HelpDialog
             new Shortcut("Ctrl+V", "Paste into the focused console (text, or a screenshot as a PNG)"),
             new Shortcut("Right-click console", "Paste / detach the console to its own window"),
             new Shortcut("Esc", "Cancel dictation: recording, model download, or transcription"),
-            new Shortcut("Ctrl+1…9, Ctrl+K, Ctrl+, …", "Shell shortcuts also work while a console has focus (plus Ctrl+Shift+N, Ctrl+Enter, Alt+←/→, Esc)"),
+            new Shortcut("Ctrl+1…9, Ctrl+K, Ctrl+, …", "Shell shortcuts also work while a console has focus (plus Ctrl+Shift+N, Ctrl+Shift+B, Alt+←/→, Esc)"),
             new Shortcut("F1 / F2", "Help / session properties while a console has focus"),
         }),
 

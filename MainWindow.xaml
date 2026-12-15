@@ -375,11 +375,11 @@
                         Click="DictateButton_Click"
                         MouseRightButtonUp="DictateButton_RightClick" />
 
-                <!-- Broadcast (Ctrl+Enter): one line to every running session -->
+                <!-- Broadcast (Ctrl+Shift+B): one line to every running session -->
                 <Button x:Name="BroadcastButton"
                         Content="📣"
                         Style="{StaticResource ToolbarButton}"
-                        ToolTip="Broadcast: send one line to every running session (Ctrl+Enter)"
+                        ToolTip="Broadcast: send one line to every running session (Ctrl+Shift+B)"
                         Click="BroadcastButton_Click" />
 
                 <!-- Settings -->

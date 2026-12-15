@@ -31,7 +31,7 @@ Flip the Tiles/Tabs toggle and the same sessions become tabs: one shell fills th
 - **Session grid** — any layout from 1×1 up to 10×10 via the grid fields in the **Presets** dropdown, or pick a preset (1×1 … 4×4) from the same dropdown.
 - **Focus mode** — double-click a tile header (or press **Ctrl+1…9**) to maximize one session over the whole grid; **Esc** restores the grid. In Tabs view the same shortcuts select a tab, and **Alt+←/→** cycles tabs (or the focused tile). Works while typing in a console, too.
 - **Command palette** — **Ctrl+K** opens a filterable list of launch, stop, layout, view and session actions (including per-session focus entries).
-- **Broadcast** — **Ctrl+Enter** (or the 📣 toolbar button) sends one line to every running session with an embedded console, submitted with Enter — handy for “run the tests” across all agents.
+- **Broadcast** — **Ctrl+Shift+B** (or the 📣 toolbar button) sends one line to every running session with an embedded console, submitted with Enter — handy for “run the tests” across all agents.
 - **+ New Window** — add one session per click (**Ctrl+Shift+N**): windows flow left-to-right, up to 4 per row, so the 5th window sits alone on the second row and the 9th on the third. Windows always share the full window width — closing a session makes the remaining ones expand to fill the row, and vertical scrolling kicks in when the grid outgrows the window. In Tabs mode it appends a new tab.
 - **Tiles / Tabs toggle** — a sliding pill switch in the toolbar flips between the tile grid and a tabbed view. In Tabs mode a session list sits on the right showing each session's name and status dot; the selected shell fills the main area like a 1×1 tile, already sized to fit when you switch. Running sessions keep running in both views.
 - **Embedded consoles** — each session's console is hosted directly inside the app, with click-to-type focus across every console, per-console clipboard paste (Ctrl+V or right-click), image paste support (a clipboard screenshot is staged as a PNG file and handed to agents that accept image pastes, like opencode), and detach-to-window support. Sessions are launched through the classic Windows console host explicitly, so embedding works no matter what your "default terminal application" setting is — including Windows 11 24H2+, where the setting no longer honors the classic host. The shell the agent runs in is configurable (cmd, PowerShell or WSL).
@@ -76,7 +76,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 5. Click any console to type in it; Ctrl+V pastes into the focused console; the red **✕** closes a session (with confirmation).
 6. 🎤 dictates into the focused console: click to start, talk, click again to insert the text. First use downloads the speech model you pick (right-click 🎤 to switch); Esc cancels.
 7. Names, paths, and the layout are saved automatically when you close the app.
-8. **Ctrl+K** opens the command palette; **Ctrl+,** opens Settings; **F2** edits the current session; **Ctrl+Enter** broadcasts.
+8. **Ctrl+K** opens the command palette; **Ctrl+,** opens Settings; **F2** edits the current session; **Ctrl+Shift+B** broadcasts.
 
 ## Keyboard shortcuts
 
@@ -84,7 +84,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | --- | --- |
 | `Ctrl+K` | Command palette (launch, stop, layouts, view, session actions) |
 | `Ctrl+Shift+N` | New session |
-| `Ctrl+Enter` | Broadcast one line to every running session |
+| `Ctrl+Shift+B` | Broadcast one line to every running session |
 | `Ctrl+1` … `Ctrl+9` | Focus session N (maximize the tile in Tiles view, select the tab in Tabs view) |
 | `Alt+←` / `Alt+→` | Previous / next tab (or focused tile) |
 | `F2` | Session properties (name, tag, notes, color, pin) |

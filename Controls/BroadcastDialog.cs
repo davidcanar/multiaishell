@@ -5,7 +5,7 @@ using MultiAI.Helpers;
 namespace MultiAI.Controls;
 
 /// <summary>
-/// Ctrl+Enter: type one line and submit it to every running session. Each
+/// Ctrl+Shift+B: type one line and submit it to every running session. Each
 /// console receives the text as a single bracketed paste followed by Enter.
 /// </summary>
 public static class BroadcastDialog

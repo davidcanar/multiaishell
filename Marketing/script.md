@@ -30,7 +30,7 @@
 | 12.75–16.95 | Tiles / tabs | “Or flip to tabs…” | Tiles ⇄ Tabs pill slides, one console fills the stage, session rail appears |
 | 16.95–23.55 | Session control | “Every session gets its own folder…” | Session properties dialog: folder pulse, accent swatches, tag, notes, pin, duplicate |
 | 23.55–29.90 | Total control | “Double-click… Control K…” | Focus mode zoom + Esc restore, command palette opens and filters “launch” |
-| 29.90–40.95 | Broadcast / paste / dictate | “Broadcast… Paste… Or dictate…” | Three beats: Ctrl+Enter ripple to four terminals, screenshot drop + Ctrl+V, mic waveform + offline transcript |
+| 29.90–40.95 | Broadcast / paste / dictate | “Broadcast… Paste… Or dictate…” | Three beats: Ctrl+Shift+B ripple to four terminals, screenshot drop + Ctrl+V, mic waveform + offline transcript |
 | 40.95–52.90 | The platform | “Cmd, PowerShell or WSL… Three themes…” | Feature rows light up: shells, themes, portable config, self-update, auto-save & restore |
 | 52.90–59.80 | Outro | “MultiAI Shell. Supervise…” | Logo lockup, “Supervise your AI workforce. Beautifully.”, download CTA, fade out |
 

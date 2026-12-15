@@ -313,7 +313,7 @@ public class ConsoleHost : HwndHost
                             vkCode - 0x60);
                     else if (ctrl && shift && vkCode == 0x4E)      // Ctrl+Shift+N
                         shortcut = new ShellShortcut(ShellShortcutKind.NewSession);
-                    else if (ctrl && !shift && !alt && vkCode is 0x0D or 0x0A) // Ctrl+Enter
+                    else if (ctrl && shift && !alt && vkCode == 0x42)         // Ctrl+Shift+B
                         shortcut = new ShellShortcut(ShellShortcutKind.Broadcast);
                     else if (ctrl && !shift && !alt && vkCode == 0x4B)         // Ctrl+K
                         shortcut = new ShellShortcut(ShellShortcutKind.CommandPalette);

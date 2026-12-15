@@ -1631,8 +1631,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Ctrl+Enter: broadcast one line to every running session.
-        if (mods == ModifierKeys.Control && key == Key.Enter)
+        // Ctrl+Shift+B: broadcast one line to every running session.
+        if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.B)
         {
             BroadcastToRunningSessions();
             e.Handled = true;
@@ -1786,7 +1786,7 @@ public partial class MainWindow : Window
     private void BroadcastButton_Click(object sender, RoutedEventArgs e) => BroadcastToRunningSessions();
 
     /// <summary>
-    /// Ctrl+Enter / 📣: one line of text submitted to every running session
+    /// Ctrl+Shift+B / 📣: one line of text submitted to every running session
     /// whose console is embedded (external sessions cannot receive input).
     /// </summary>
     private void BroadcastToRunningSessions()
@@ -2000,7 +2000,7 @@ public partial class MainWindow : Window
         }
 
         Add("Broadcast to running sessions", "Send one line to every running session",
-            BroadcastToRunningSessions, "Ctrl+Enter");
+            BroadcastToRunningSessions, "Ctrl+Shift+B");
         Add(_tabsMode ? "Switch to Tiles view" : "Switch to Tabs view",
             "Change the top-bar view mode",
             () => ViewModeSelector.SetTabs(!_tabsMode), "");
